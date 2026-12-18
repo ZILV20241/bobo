@@ -1,0 +1,28 @@
+/* 游戏品牌色 · 独立页面（双项目看板 / 质检标准配置 / 人员接待看板）
+   与 game-skin.css 同一套色板，放在页面原有样式之后加载。 */
+:root{
+  --gm-navy:#1B2333; --gm-navy-2:#252F44; --gm-duck:#FFB020; --gm-duck-ink:#3A2A00;
+  --gm-red:#E5484D; --gm-bg:#F4F5F8; --gm-line:#E6E8EE; --gm-ink:#1B2333; --gm-muted:#6B7385;
+  --bg:#F4F5F8; --brand:#FFB020; --ink:#1B2333; --muted:#6B7385; --line:#E6E8EE;
+}
+body{ background:var(--gm-bg) !important; color:var(--gm-ink); }
+/* 双项目看板顶部主视觉 */
+.board-hero{
+  background:radial-gradient(520px 220px at 88% 0%, rgba(255,176,32,.22), transparent 70%),
+             radial-gradient(420px 200px at 70% 120%, rgba(229,72,77,.16), transparent 70%),
+             var(--gm-navy) !important;
+  border-radius:14px !important; box-shadow:0 10px 30px rgba(27,35,51,.18) !important;
+}
+.board-hero::after{ display:none !important; }
+.board-hero button,.board-hero .btn{ background:var(--gm-duck) !important; color:var(--gm-duck-ink) !important; border:0 !important; }
+/* 质检标准配置 */
+body > header{ background:var(--gm-navy) !important; }
+body > header ~ * th, main > table th, table[data-sheet] th{ background:var(--gm-navy-2) !important; color:#fff !important; }
+.board-shell th, .board-table th{ background:transparent; }
+.btn.primary,button.primary,#save{ background:var(--gm-duck) !important; color:var(--gm-duck-ink) !important; }
+/* 人员接待看板 */
+header.hero{ background:var(--gm-navy) !important; color:#fff; padding:22px 24px; border-radius:14px; }
+header.hero .sub{ color:rgba(255,255,255,.65) !important; }
+.card,section.card{ border-radius:12px; border:1px solid var(--gm-line); box-shadow:0 1px 2px rgba(27,35,51,.04),0 4px 14px rgba(27,35,51,.05); }
+input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--gm-duck) !important; box-shadow:0 0 0 3px rgba(255,176,32,.22) !important; }
+input[type=checkbox]{ accent-color:var(--gm-duck); }
