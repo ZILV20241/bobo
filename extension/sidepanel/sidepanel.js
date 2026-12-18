@@ -72,8 +72,16 @@ function clearNode(node) {
   node.replaceChildren();
 }
 
+function showRules(data) {
+  const label = data.ruleStatus === "live" ? "中台规则" :
+    data.ruleStatus === "stale-cache" ? "缓存规则 · 同步异常" : "内置规则";
+  document.getElementById("ruleState").textContent = [label, data.ruleRevision].filter(Boolean).join(" · ");
+}
+
 function resetViewForTabSwitch() {
+  document.getElementById("ruleState").textContent = "";
   state.latestResult = null;
+  state.modelStatus = "disabled";
   state.contextMessageCount = 0;
   state.customerMessages = [];
   state.customerImages = [];
@@ -158,6 +166,15 @@ function renderResult(result) {
   ui.countB.textContent = counts.B;
   ui.countC.textContent = counts.C;
 
+  const check = document.getElementById("checkState");
+  check.dataset.status = state.modelStatus;
+  check.textContent = !result?.text ? "等待检查" : ({
+    checking: "规则已检查 · AI 检查中", ready: "规则与 AI 检查完成",
+    error: "部分检查未完成 · 请人工核对", disabled: "仅本地规则",
+  }[state.modelStatus] || "检查状态未知");
+  const refs = document.getElementById("references");
+  refs.hidden = !result?.references?.length;
+  refs.textContent = refs.hidden ? "" : "检索到的知识条目 · " + result.references.join(" / ");
   if (!result?.text) {
     ui.resultTitle.textContent = state.customerMessages.length
       ? "等待客服输入草稿"
@@ -165,9 +182,6 @@ function renderResult(result) {
     ui.resultSummary.textContent = state.customerMessages.length
       ? "当前仅做质检监控；顾客消息只作为判定证据，草稿提醒不计入已发送问题。"
       : "请打开 UD 或七鱼的顾客对话。";
-  } else if (state.modelStatus === "checking") {
-    ui.resultTitle.textContent = "正在检查草稿";
-    ui.resultSummary.textContent = "规则检查已完成，正在检查草稿和顾客证据。";
   } else if (result.action === "block") {
     ui.resultTitle.textContent = "发现红线风险";
     ui.resultSummary.textContent = "建议修改后再发送。";
@@ -176,9 +190,15 @@ function renderResult(result) {
     ui.resultSummary.textContent = "请核对风险项后发送。";
   } else if (result.action === "suggest") {
     ui.resultTitle.textContent = "建议修改";
-    ui.resultSummary.textContent = "可以发送，但建议先处理下列问题。";
+    ui.resultSummary.textContent = "请核对下列问题，修改后重新检查。";
+  } else if (state.modelStatus === "checking") {
+    ui.resultTitle.textContent = "正在检查草稿";
+    ui.resultSummary.textContent = "等待语义检查结果。";
+  } else if (state.modelStatus !== "ready") {
+    ui.resultTitle.textContent = "需要人工核对";
+    ui.resultSummary.textContent = "检查不完整，请核对会话或重新检查。";
   } else {
-    ui.resultTitle.textContent = "当前回复可发送";
+    ui.resultTitle.textContent = "未发现明确风险";
     ui.resultSummary.textContent = "未命中明确质检风险。";
   }
 
@@ -188,7 +208,7 @@ function renderResult(result) {
   if (!issues.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = "当前没有需要提醒的内容。";
+    empty.textContent = "暂无已命中的风险项。";
     ui.issues.appendChild(empty);
     return;
   }
@@ -206,6 +226,33 @@ function renderResult(result) {
       evidence.textContent = `命中：${issue.evidence}`;
       card.appendChild(evidence);
     }
+    if (issue.standard_rule_id) {
+      const detail = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "规则依据 · " + issue.standard_rule_id;
+      const info = document.createElement("p");
+      info.textContent = [issue.standard_rule_name, issue.standard_rule_exemption && "豁免：" + issue.standard_rule_exemption]
+        .filter(Boolean).join(" · ") || "请在中台质检标准中核对该条目。";
+      detail.append(summary,info);
+      card.appendChild(detail);
+    }
+    if (issue.replacement && issue.evidence && result.text.split(issue.evidence).length === 2) {
+      const fix = document.createElement("button");
+      fix.className = "button secondary";
+      fix.textContent = "替换为「" + issue.replacement + "」";
+      const tabId = state.tab?.id;
+      const change = {type:"QA_FIX_TYPO", issueId:issue.id, source:issue.evidence,
+        text:result.text, key:state.conversationKey, signature:state.contextSignature};
+      fix.onclick = async () => {
+        fix.disabled = true;
+        const active = await getActiveTab();
+        const response = active?.id === tabId && await chrome.tabs.sendMessage(tabId, change).catch(() => null);
+        if (!response?.ok) {
+          fix.textContent = "草稿或会话已变，请重新检查";
+        }
+      };
+      card.appendChild(fix);
+    }
     ui.issues.appendChild(card);
   }
 }
@@ -219,6 +266,7 @@ async function getActiveTab() {
 }
 
 async function loadFrontlineBrief() {
+  const version = syncVersion;
   const projectMap = { chaoneng: "egg_duck", yilu: "speed_rush" };
   const project = projectMap[ui.game.value] || "all";
   try {
@@ -226,6 +274,7 @@ async function loadFrontlineBrief() {
       type: "QA_FRONTLINE_BRIEF",
       input: { project },
     });
+    if (version !== syncVersion) return;
     const issues = Array.isArray(response?.top_issues)
       ? response.top_issues
       : [];
@@ -261,9 +310,12 @@ async function loadFrontlineBrief() {
   }
 }
 
+let syncVersion = 0;
 async function syncActiveTab() {
+  const version = ++syncVersion;
   const nextTab = await getActiveTab();
-  if (state.tab?.id && nextTab?.id && state.tab.id !== nextTab.id) {
+  if (version !== syncVersion) return;
+  if (state.tab?.id !== nextTab?.id || state.tab?.url !== nextTab?.url) {
     resetViewForTabSwitch();
   }
   state.tab = nextTab;
@@ -287,6 +339,7 @@ async function syncActiveTab() {
   ui.enableSite.disabled = false;
   ui.recheck.disabled = false;
   const stored = await chrome.storage.local.get(state.siteKey);
+  if (version !== syncVersion) return;
   const settings = stored[state.siteKey];
   if (settings) {
     ui.platform.value = settings.platform || ui.platform.value;
@@ -302,7 +355,9 @@ async function syncActiveTab() {
     const current = await chrome.tabs.sendMessage(state.tab.id, {
       type: "QA_GET_STATE",
     });
+    if (version !== syncVersion) return;
     if (current?.ok) {
+      showRules(current);
       state.modelStatus = current.modelStatus || "disabled";
       const contextChanged = renderCustomerContext(
         current.customerMessages,
@@ -319,7 +374,11 @@ async function syncActiveTab() {
         0;
     }
   } catch {
+    if (version !== syncVersion) return;
+    resetViewForTabSwitch();
     setActiveTabState("待启用");
+    ui.footerStatus.textContent = "请展开设置并启用当前页面";
+    return;
   }
   ui.contextState.textContent = state.contextMessageCount
     ? `已读取 ${state.contextMessageCount} 条顾客消息`
@@ -342,7 +401,7 @@ async function enableCurrentSite() {
     platform: ui.platform.value,
     game: ui.game.value,
     displayMode: "sidepanel",
-    selectorRevision: 5,
+    selectorRevision: 7,
     selectors: sitePolicy.getDefaultSelectors(ui.platform.value),
     updatedAt: new Date().toISOString(),
   };
@@ -375,15 +434,17 @@ ui.recheck.addEventListener("click", async () => {
     const response = await chrome.tabs.sendMessage(state.tab.id, {
       type: "QA_ANALYZE_NOW",
     });
-    if (response?.result) renderResult(response.result);
+    if (response?.ok) await syncActiveTab();
     setTimeout(syncActiveTab, 900);
   } catch {
     ui.footerStatus.textContent = "请先启用当前页面";
   }
 });
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type !== "QA_PAGE_STATE") return;
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message?.type !== "QA_PAGE_STATE" || !state.tab?.id ||
+      sender.tab?.id !== state.tab.id || !sender.tab.active ||
+      !sitePolicy?.isSupportedUrl(sender.tab.url || "")) return;
   const payload = message.payload || {};
   const contextChanged = renderCustomerContext(
     payload.customerMessages,
@@ -393,23 +454,28 @@ chrome.runtime.onMessage.addListener((message) => {
   state.conversationKey = payload.conversationKey || state.conversationKey;
   state.agentIdentity = payload.agentIdentity || state.agentIdentity;
   state.pageProfile = payload.pageProfile || state.pageProfile;
+  showRules(payload);
+  state.modelStatus = payload.modelStatus || "disabled";
   renderResult(contextChanged ? null : payload.result);
   state.contextMessageCount =
     payload.customerMessages?.length ?? payload.contextMessageCount ?? 0;
-  state.modelStatus = payload.modelStatus || "disabled";
   ui.contextState.textContent = state.contextMessageCount
     ? `已读取 ${state.contextMessageCount} 条顾客消息`
     : "自动读取顾客聊天区域";
-  renderResult(state.latestResult);
+
   setActiveTabState("已连接", true);
 });
 
-chrome.tabs.onActivated.addListener(() => {
+chrome.tabs.onActivated.addListener(({tabId, windowId}) => {
+  if (state.tab && state.tab.windowId === windowId && tabId !== state.tab.id) {
+    state.tab = null;
+    resetViewForTabSwitch();
+  }
   syncActiveTab().catch(() => {});
 });
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.status === "complete") {
+  if (_tabId === state.tab?.id && changeInfo.status === "complete") {
     syncActiveTab().catch(() => {});
   }
 });
@@ -417,3 +483,11 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
 syncActiveTab().catch((error) => {
   ui.footerStatus.textContent = error.message || "连接页面失败";
 });
+
+async function showSyncStatus() {
+  const result = await chrome.runtime.sendMessage({type:"QA_REPORT_STATUS"}).catch(() => null);
+  document.getElementById("syncState").textContent = result?.count == null ? "上报状态未知" :
+    result.count ? `待补传 ${result.count} 条 · 仅在本次浏览器会话内重试，最长 30 分钟` : "无待补传记录";
+}
+showSyncStatus();
+setInterval(showSyncStatus, 15000);

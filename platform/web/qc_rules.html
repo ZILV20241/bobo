@@ -15,7 +15,7 @@
     td:nth-child(4){width:190px}td:nth-child(5){width:26%}td:nth-child(6){width:30%}textarea,input[type=text]{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;padding:6px;font:inherit;font-size:12px}
     textarea{min-height:62px;resize:vertical}.status{margin-left:10px;font-size:13px}
   </style>
-  <link rel="stylesheet" href="/static/game-skin-pages.css?v=20261218">
+  <link rel="stylesheet" href="/static/game-skin-pages.css?v=racing1">
 </head>
 <body>
 <header>
@@ -24,8 +24,19 @@
 </header>
 <main>
   <p class="hint">管理员可随时调整规则启用状态、级别、判定说明和豁免口径。保存会自动备份旧版本并记录修改日志。</p>
+  <section class="rule-sandbox">
+    <h2>发布前试跑</h2>
+    <p class="hint">使用插件本地规则对比保存前后的命中结果。不会提交样本、调用模型或保存修改。</p>
+    <select id="game" aria-label="测试游戏"><option value="chaoneng">超能下蛋鸭</option><option value="yilu">一路狂飙</option></select>
+    <select id="platform" aria-label="测试平台"><option value="qiyu">七鱼</option><option value="ud">UDesk</option></select>
+    <button id="tryRule" class="btn primary">运行对比</button>
+    <textarea id="sample" placeholder="输入脱敏的客服草稿" maxlength="1800"></textarea>
+    <pre id="comparison" role="status"></pre>
+  </section>
   <div id="content">正在加载质检标准…</div>
 </main>
+<script src="/rules/config.js"></script>
+<script src="/rules/engine.js"></script>
 <script>
 const state = { standard: null };
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -61,11 +72,10 @@ async function load() {
     document.getElementById("content").textContent = `加载失败：${e.message}`;
   }
 }
-document.getElementById("save").onclick = async () => {
-  const status = document.getElementById("status");
-  try {
+function editedStandard() {
+    const edited = structuredClone(state.standard);
     for (const table of document.querySelectorAll("table[data-sheet]")) {
-      const sheet = state.standard.sheets[table.dataset.sheet];
+      const sheet = edited.sheets[table.dataset.sheet];
       for (const row of table.querySelectorAll("tbody tr")) {
         const rule = sheet.rules[Number(row.dataset.index)];
         for (const input of row.querySelectorAll("[data-key]")) {
@@ -74,7 +84,33 @@ document.getElementById("save").onclick = async () => {
         }
       }
     }
-    const saved = await api("/api/qc/standard", {standard: state.standard});
+    return edited;
+}
+document.getElementById("tryRule").onclick = () => {
+  const output = document.getElementById("comparison");
+  const text = document.getElementById("sample").value.trim();
+  if (!text || !state.standard) {
+    output.textContent = "请先加载规则并填写草稿";
+    return;
+  }
+  if (!globalThis.QAEngine) {
+    output.textContent = "本地引擎不可用，请核对插件目录";
+    return;
+  }
+  function evaluate(standard) {
+    const engine = new QAEngine.QAEngine(QA_CONFIG, standard);
+    const {issues} = engine.analyze({text, game:document.getElementById("game").value,
+      platform:document.getElementById("platform").value, previousMessages:[], previousReplies:[], manualState:{}});
+    return issues.map(i => i.level + " 类 · " + i.name + " " + (i.evidence || "")).join("，") || "无命中";
+  }
+  output.textContent = "已发布　" + evaluate(state.standard) + "\n当前编辑　" + evaluate(editedStandard());
+};
+document.getElementById("save").onclick = async () => {
+  const status = document.getElementById("status");
+  try {
+    const standard = editedStandard();
+    const saved = await api("/api/qc/standard", {standard});
+    state.standard = standard;
     status.textContent = saved.revision
       ? `已保存并生效 · 扩展规则版本 ${saved.revision}`
       : "已保存并生效";

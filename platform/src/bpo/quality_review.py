@@ -237,7 +237,7 @@ def _metric_findings(days: int = 14) -> list[dict]:
         decision = decisions.get(key) or {}
         status = str(decision.get("status") or "pending")
         final_level = (
-            "B"
+            str(decision.get("final_level") or "B")
             if status in {"confirmed", "appealed", "appeal_rejected"}
             else ""
         )
@@ -290,7 +290,7 @@ def _metric_findings(days: int = 14) -> list[dict]:
                 decision.get("appeal_resolved_at") or ""
             ),
             "deduction": (
-                40
+                DEDUCTIONS.get(final_level, 0)
                 if status in {"confirmed", "appealed", "appeal_rejected"}
                 else 0
             ),
@@ -324,9 +324,13 @@ def _find(finding_key: str, days: int = 90) -> dict | None:
 
 
 def summary(days: int = 7) -> dict:
-    findings = _base_findings(days=days)
+    return _summarize(_base_findings(days=days), days)
+
+
+def _summarize(findings: list[dict], days: int) -> dict:
     counts = Counter(item["status"] for item in findings)
     by_agent: dict[str, dict] = {}
+    confirmed = {}
     for item in findings:
         agent = item["agent"]
         bucket = by_agent.setdefault(
@@ -340,8 +344,14 @@ def summary(days: int = 7) -> dict:
                 "deduction": 0,
             },
         )
-        bucket[item["status"]] += 1
+        bucket[item["status"]] = bucket.get(item["status"], 0) + 1
         bucket["deduction"] += int(item.get("deduction") or 0)
+        if item["status"] in {"confirmed", "appeal_rejected"}:
+            confirmed.setdefault(agent, Counter())[item["issue_name"]] += 1
+    for agent, names in confirmed.items():
+        name, count = names.most_common(1)[0]
+        if count > 1:
+            by_agent[agent]["recurring"] = {"name": name, "count": count}
     agents = sorted(
         by_agent.values(),
         key=lambda row: (-row["deduction"], -row["pending"], row["agent"]),
@@ -364,9 +374,20 @@ def list_queue(
     level: str = "",
     agent: str = "",
     limit: int = 200,
+    offset: int = 0,
+    project: str = "",
+    platform: str = "",
 ) -> dict:
     findings = _base_findings(days=days)
+    if project:
+        findings = [row for row in findings if row["project"] == project]
+    if platform:
+        findings = [row for row in findings if row["platform"] == platform]
+    if agent:
+        findings = [item for item in findings if item["agent"] == agent]
     total = len(findings)
+    overview = _summarize(findings, days)
+    offset = max(0, offset)
     if status == "actionable":
         findings = [
             item for item in findings
@@ -376,8 +397,6 @@ def list_queue(
         findings = [item for item in findings if item["status"] == status]
     if level:
         findings = [item for item in findings if item["ai_level"] == level]
-    if agent:
-        findings = [item for item in findings if item["agent"] == agent]
     priority = {
         "appealed": 0,
         "pending": 1,
@@ -397,8 +416,10 @@ def list_queue(
         "ok": True,
         "days": days,
         "total": total,
-        "items": findings[: max(1, min(int(limit), 500))],
-        "summary": summary(days),
+        "filtered_total": len(findings),
+        "offset": offset,
+        "items": findings[offset:offset + max(1, min(int(limit), 500))],
+        "summary": overview,
     }
 
 
@@ -436,6 +457,8 @@ def decide(finding_key: str, payload: dict, reviewer: str) -> dict:
                 "finding": _find(finding_key),
                 "changed": False,
             }
+        if prior and prior.get("status") != "pending":
+            raise ValueError("线索已处理，请刷新队列。申诉请通过申诉流程处理")
         record = {
             "id": "decision-" + uuid.uuid4().hex[:12],
             "finding_key": finding_key,

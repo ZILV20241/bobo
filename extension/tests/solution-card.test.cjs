@@ -11,7 +11,7 @@ test("侧边栏只保留纯质检监控，不再包含分析或建议回复界�
   const html = fs.readFileSync(path.join(root, "sidepanel/sidepanel.html"), "utf8");
   const js = fs.readFileSync(path.join(root, "sidepanel/sidepanel.js"), "utf8");
   assert.match(html, /质检证据 · 顾客消息只读/);
-  assert.match(html, /发送前检查 · 仅本地提示/);
+  assert.match(html, /发送前检查 · 草稿风险同步中台/);
   assert.match(js, /纯质检|质检监控/);
   assert.match(js, /QA_FRONTLINE_BRIEF/);
   assert.match(js, /shared\/message-text\.js/);

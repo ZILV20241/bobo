@@ -85,6 +85,7 @@
 
   function applyQcStandardPayload(response) {
     if (!response?.ok || !response?.standard) {
+      state.qcStandardStatus = state.qcStandardRevision ? "stale-cache" : "bundled-fallback";
       return false;
     }
     const changed = engine.setQcStandard(response.standard, {
@@ -268,9 +269,9 @@
     return selectedGame;
   }
 
-  function sentSemanticRequestKey(baseResult, customerMessages, imageEvidence) {
+  function sentSemanticRequestKey(baseResult, customerMessages, imageEvidence, snapshot) {
     return JSON.stringify({
-      conversationKey: currentStableConversationKey(),
+      conversationKey: snapshot.key,
       project: baseResult.game?.activeGameIds || [],
       draft: baseResult.text || "",
       customerMessages: customerMessages.map((message) => [
@@ -288,7 +289,7 @@
     });
   }
 
-  async function requestSentSemantic(baseResult, history) {
+  async function requestSentSemantic(baseResult, history, snapshot) {
     if (!globalThis.chrome?.runtime?.id) {
       return null;
     }
@@ -299,11 +300,11 @@
     const customerMessages = history
       .filter((message) => message.role === "customer")
       .slice(-6);
-    const imageEvidence = buildImageEvidencePayload();
+    const imageEvidence = snapshot.images;
     const requestKey = sentSemanticRequestKey(
       baseResult,
       customerMessages,
-      imageEvidence,
+      imageEvidence, snapshot,
     );
     const cached = state.semanticCache.get(requestKey);
     if (cached && cached.expiresAt > Date.now()) {
@@ -321,19 +322,19 @@
       const response = await chrome.runtime.sendMessage({
         type: useBpo ? "QA_BPO_ANALYZE" : "QA_SEMANTIC_ANALYZE",
         input: {
-          platform: state.site?.platform === "qiyu" ? "qiyu" : "udesk",
+          platform: snapshot.platform === "qiyu" ? "qiyu" : "udesk",
           game: baseResult.game?.label || "未识别",
           project: activeProject,
-          conversation_key: currentStableConversationKey(),
+          conversation_key: snapshot.key,
           contextMessages: history.slice(-12),
           draft: baseResult.text,
           glossary,
           screenshotText: imageEvidence.screenshotText,
           customerImages: imageEvidence.customerImages,
-          profile: collectPageProfile(),
+          profile: snapshot.profile,
         },
       });
-      if (response?.ok) {
+      if (response?.ok && !response.degraded) {
         state.semanticCache.set(requestKey, {
           expiresAt: Date.now() + SEMANTIC_CACHE_TTL_MS,
           response,
@@ -348,23 +349,23 @@
     }
   }
 
-  async function reportSentMessage(sentText, history) {
+  async function reportSentMessage(sentText, history, snapshot) {
     const text = String(sentText || "").trim();
     if (!text || !globalThis.chrome?.runtime?.id) {
       return;
     }
-    reportSuggestionAdoption(text);
+    if (snapshot.key === currentStableConversationKey()) reportSuggestionAdoption(text);
     const baseResult = engine.analyze({
       text,
-      platform: state.site?.platform || "ud",
-      game: resolveSelectedGame(),
+      platform: snapshot.platform,
+      game: snapshot.game,
       previousMessages: history,
       previousReplies: history
         .filter((message) => message.role === "agent")
         .map((message) => message.text),
-      manualState: state.manualState,
+      manualState: snapshot.manual,
     });
-    const semantic = await requestSentSemantic(baseResult, history);
+    const semantic = await requestSentSemantic(baseResult, history, snapshot);
     const reportResult =
       semantic?.ok && semantic.issues?.length
         ? mergeSemanticResult(baseResult, semantic.issues)
@@ -372,7 +373,7 @@
     if (!reportResult?.issues?.length) {
       return;
     }
-    const identity = detectAgentIdentity();
+    const identity = snapshot.identity;
     const sanitize = globalThis.QAMessageText?.sanitizeMessageText;
     const normalizedText =
       typeof sanitize === "function"
@@ -393,12 +394,12 @@
         payload: {
           agent: identity.name || "未识别坐席",
           agent_id: identity.id,
-          platform: state.site?.platform === "qiyu" ? "qiyu" : "udesk",
+          platform: snapshot.platform === "qiyu" ? "qiyu" : "udesk",
           extension_version:
             globalThis.chrome?.runtime?.getManifest?.().version || "",
-          project: reportResult.game?.label || state.pageProject || "",
-          conversation_key: customerContextKey(),
-          page_path: location.pathname,
+          project: reportResult.game?.label || snapshot.project || "",
+          conversation_key: snapshot.conversation_key,
+          page_path: snapshot.path,
           message_state: "sent",
           sent_occurrence: sentOccurrence,
           draft: text,
@@ -424,13 +425,14 @@
     if (!issues.length || !globalThis.chrome?.runtime?.id) {
       return;
     }
+    const draftKey = currentStableConversationKey();
     const snapshotText = String(result.text || "").trim();
     if (!snapshotText) {
       return;
     }
     state.draftReportTimer = setTimeout(() => {
       state.draftReportTimer = null;
-      if (state.compositionActive || !state.activeEditor) {
+      if (draftKey !== currentStableConversationKey() || state.compositionActive || !state.activeEditor) {
         return;
       }
       // Only report a draft that is still unchanged after the model result.
@@ -446,6 +448,7 @@
       }
       const identity = detectAgentIdentity();
       const reportKey = JSON.stringify({
+        conversation: draftKey,
         agent: identity.id || identity.name || "",
         platform: state.site?.platform === "qiyu" ? "qiyu" : "udesk",
         draft: snapshotText,
@@ -566,11 +569,18 @@
       return;
     }
     const baseHistory = Array.isArray(contextBefore) ? [...contextBefore] : [];
+    // Capture before asynchronous model work: the operator can switch chats at any time.
+    const snapshot = {
+      key: currentStableConversationKey(), conversation_key: customerContextKey(),
+      identity: detectAgentIdentity(), platform: state.site?.platform || "ud",
+      project: state.pageProject, game: resolveSelectedGame(), path: location.pathname,
+      profile: collectPageProfile(), images: buildImageEvidencePayload(), manual: {...state.manualState},
+    };
     state.sentCheckChain = state.sentCheckChain
       .then(async () => {
         const history = [...baseHistory];
         for (const message of messages) {
-          await reportSentMessage(message.text, history);
+          await reportSentMessage(message.text, history, snapshot);
           history.push(message);
         }
       })
@@ -2457,6 +2467,8 @@
         })),
         modelStatus: state.semanticStatus,
         modelStatusLabel: state.semanticStatusLabel,
+        ruleStatus: state.qcStandardStatus,
+        ruleRevision: state.qcStandardRevision,
       },
     }).catch(() => {});
   }
@@ -2509,7 +2521,13 @@
 
   function mergeSemanticResult(base, semanticIssues) {
     const governed = engine.applyStandardRules(semanticIssues);
+    const seen = new Set(base.issues.map(issue => JSON.stringify([
+      issue.standard_rule_id || issue.id, issue.evidence, issue.level,
+    ])));
     const filtered = governed.filter((issue) => {
+      const key = JSON.stringify([issue.standard_rule_id || issue.id, issue.evidence, issue.level]);
+      if (issue.evidence && seen.has(key)) return false;
+      seen.add(key);
       if (issue.id.includes("empathy") && base.issues.some((item) => item.id.startsWith("empathy:"))) {
         return false;
       }
@@ -2613,6 +2631,7 @@
       return;
     }
 
+    setModelStatus("等待语义检查", "checking");
     state.semanticTimer = setTimeout(async function runSemanticRequest() {
       if (token !== state.semanticToken) {
         return;
@@ -2621,26 +2640,23 @@
         if (token !== state.semanticToken) {
           return;
         }
+        if (requestContextSignature !== customerContextSignature()) return;
         const currentText = readEditorText(state.activeEditor).trim();
         if (baseResult.text && currentText !== baseResult.text) {
           return;
         }
         if (!response?.ok) {
+          reportDraftQc(baseResult, requestContextSignature);
           setModelStatus("已降级", "error");
           return;
         }
         const merged = baseResult.text
           ? mergeSemanticResult(baseResult, response.issues || [])
           : baseResult;
-        if (!merged.issues?.length) {
-          setModelStatus("已完成", "ready");
-          return;
-        }
-        setModelStatus(
-          baseResult.text ? `+${response.issues.length}项` : "已定位问题",
-          "ready",
-        );
+        merged.references = response.references || [];
+        state.semanticStatus = response.degraded ? "error" : "ready";
         renderResult(merged);
+        setModelStatus(response.degraded ? "部分检查不可用" : "已完成", state.semanticStatus);
         reportDraftQc(merged, requestContextSignature);
       };
       const cached = state.semanticCache.get(requestKey);
@@ -2708,7 +2724,7 @@
         });
         state.semanticInFlight.set(requestKey, task);
         const response = await task;
-        if (response?.ok) {
+        if (response?.ok && !response.degraded) {
           state.semanticCache.set(requestKey, {
             expiresAt: Date.now() + SEMANTIC_CACHE_TTL_MS,
             response,
@@ -2720,6 +2736,7 @@
         applyResponse(response);
       } catch {
         if (token === state.semanticToken) {
+          reportDraftQc(baseResult, requestContextSignature);
           setModelStatus("已降级", "error");
         }
       } finally {
@@ -2901,6 +2918,7 @@
       previousReplies: state.previousReplies,
       manualState: state.manualState,
     });
+    state.semanticStatus = "checking";
     renderResult(result);
     scheduleSemantic(result);
     positionPanel();
@@ -3211,6 +3229,8 @@
             ...image,
             ...(state.imageOcrCache.get(image.url_hash) || {}),
           })),
+          ruleStatus: state.qcStandardStatus,
+          ruleRevision: state.qcStandardRevision,
           modelStatus: state.semanticStatus,
           modelStatusLabel: state.semanticStatusLabel,
         });
@@ -3218,6 +3238,20 @@
       if (message?.type === "QA_ANALYZE_NOW") {
         const result = analyzeNow();
         sendResponse({ ok: Boolean(result), result });
+      }
+      if (message?.type === "QA_FIX_TYPO") {
+        collectConfiguredContext();
+        const result = state.lastResult;
+        const issue = result?.issues?.find(item =>
+          item.id === message.issueId && item.evidence === message.source && item.replacement);
+        const valid = issue && state.activeEditor?.isConnected && message.key === currentStableConversationKey()
+          && message.signature === customerContextSignature()
+          && result.text === message.text && readEditorText(state.activeEditor).trim() === result.text
+          && result.text.split(issue.evidence).length === 2;
+        const ok = Boolean(valid && replaceEditorText(state.activeEditor, issue.evidence, issue.replacement));
+        if (ok) analyzeNow();
+        sendResponse({ok});
+        return;
       }
       if (message?.type === "QA_INSERT_TEXT") {
         const insertedText = String(message.text || "");

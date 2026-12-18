@@ -584,6 +584,14 @@ class RealtimeMonitor:
         filtered = []
         signatures: dict[str, float] = {}
         available_agents = set()
+        projects = set()
+        # Bucket the complete filtered stream before truncating recent events.
+        steps = _now().hour + 1 if days == 1 else days
+        series = [
+            {"label": f"{i:02}:00" if days == 1 else (since + timedelta(days=i)).strftime("%m/%d"),
+             "events": 0, "issues": 0, "high": 0, "typos": 0}
+            for i in range(steps)
+        ]
         for row in rows:
             if str(row.get("message_state") or "").strip().lower() != state:
                 continue
@@ -615,6 +623,8 @@ class RealtimeMonitor:
                 continue
             if platform and row.get("platform") != platform:
                 continue
+            if row.get("project"):
+                projects.add(row["project"])
             if project and row.get("project") != project:
                 continue
             issues = row.get("issues") or []
@@ -625,6 +635,15 @@ class RealtimeMonitor:
             item = dict(row)
             item["issues"] = issues
             filtered.append(item)
+            if received is not None:
+                local = received.astimezone()
+                index = local.hour if days == 1 else (local.date() - since.date()).days
+                if 0 <= index < len(series) and local.date() <= today.date():
+                    point = series[index]
+                    point["events"] += 1
+                    point["issues"] += len(issues)
+                    point["high"] += sum(i.get("level") == "A" for i in issues)
+                    point["typos"] += sum(i.get("kind") == "typo" for i in issues)
 
         issue_rows = [issue for row in filtered for issue in row.get("issues", [])]
         agents = sorted({row.get("agent") or "未识别坐席" for row in filtered})
@@ -703,6 +722,8 @@ class RealtimeMonitor:
             },
             "by_agent": [{"agent": key, "count": value} for key, value in by_agent.most_common()],
             "all_agents": sorted(available_agents),
+            "projects": sorted(projects),
+            "series": series,
             "by_platform": [{"platform": key, "count": value} for key, value in by_platform.most_common()],
             "by_issue": [{"name": key, "count": value} for key, value in by_issue.most_common(20)],
             "by_category": [{"category": key, "count": value} for key, value in by_category.most_common(20)],

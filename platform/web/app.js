@@ -7,7 +7,7 @@ const S = {
   filter: "all", project: "", drafts: [], checked: new Set(), timer: null,
   kbProject: "", kb: { entries: [], sources: [], stats: {} }, kbTimer: null,
   guard: null, insights: null, qaProject: "", qaCase: null, qaCaseBusy: false,
-  qualityReview: null, myQa: null,
+  qualityReview: null, reviewOffset: 0, reviewRequest: 0, monitorRequest: 0, myQa: null,
   monitor: null, monitorTimer: null, monitorMode: "sent",
   reception: null, receptionProject: "all", receptionHour: "", receptionInitialized: false,
   receptionSync: null, receptionSyncTimer: null,
@@ -365,6 +365,8 @@ function renderKb() {
         <div class="kb-meta">${esc(e.source?.locator || e.source_id || "")}</div></td>
     </tr>`).join("") : `<tr><td colspan="6" class="empty">没有匹配的知识条目</td></tr>`;
 
+  $("#btn-kb-new").hidden = !can("knowledge.write");
+  $$(".kb-mini").forEach(el => el.disabled = !can("knowledge.write"));
   $$(".kb-status-set").forEach((el) => el.onchange = () => updateKbEntry(el.dataset.id, "status", el.value));
   $$(".kb-visibility-set").forEach((el) => el.onchange = () => updateKbEntry(el.dataset.id, "visibility", el.value));
 
@@ -552,10 +554,12 @@ function monitorModeConfig() {
 }
 
 async function loadMonitor() {
+  const request = ++S.monitorRequest;
   const profile = monitorModeConfig();
   const params = new URLSearchParams({
     days: $("#monitor-days").value,
     state: profile.mode,
+    project: $("#monitor-project").value,
   });
   const agent = $("#monitor-agent").value;
   const platform = $("#monitor-platform").value;
@@ -569,6 +573,8 @@ async function loadMonitor() {
       tasks.push(api("/api/agent-metrics/summary?days=1").catch(() => null));
     }
     const [data, metrics] = await Promise.all(tasks);
+    if (request !== S.monitorRequest) return;
+    projectOptions($("#monitor-project"), data.projects || []);
     S.monitor = data;
     S.agentMetrics = metrics || null;
     api("/api/feishu/reports/status")
@@ -625,11 +631,11 @@ function renderMonitor(data, metrics = {}) {
     return seconds >= 60 ? `${(seconds / 60).toFixed(1)} 分钟` : `${Math.round(seconds)} 秒`;
   };
   const extraKpis = profile.mode === "sent" ? `
-    <div class="qa-kpi"><span>首响（插件实测）</span><b>${esc(durationText(metricTotals.first_response_avg_sec))}</b>
+    <div class="qa-kpi"><span>首响（全员近 24 小时）</span><b>${esc(durationText(metricTotals.first_response_avg_sec))}</b>
       <em>${metricTotals.responses_observed || 0} 次可观测回复</em></div>
-    <div class="qa-kpi"><span>均响（插件实测）</span><b>${esc(durationText(metricTotals.avg_response_sec))}</b>
+    <div class="qa-kpi"><span>均响（全员近 24 小时）</span><b>${esc(durationText(metricTotals.avg_response_sec))}</b>
       <em>接待 ${metricTotals.receptions || 0} 个会话</em></div>
-    <div class="qa-kpi"><span>满意度（官方导出）</span><b>${satisfaction.rate === null || satisfaction.rate === undefined ? "--" : `${satisfaction.rate}%`}</b>
+    <div class="qa-kpi"><span>满意度（全员官方导出）</span><b>${satisfaction.rate === null || satisfaction.rate === undefined ? "--" : `${satisfaction.rate}%`}</b>
       <em>${satisfaction.satisfied || 0}/${satisfaction.rated || 0} 条好评${satisfaction.as_of ? ` · 更新 ${esc(satisfaction.as_of)}` : ""}</em></div>` : "";
   $("#monitor-kpis").innerHTML = `
     <div class="qa-kpi"><span>${profile.kpiFirst}</span><b>${totals.issues || 0}</b>
@@ -855,7 +861,14 @@ function boardPercent(value) {
   return Number.isFinite(number) ? `${number.toFixed(1)}%` : "--";
 }
 
-function receptionBoardTable(agents) {
+function receptionBoardTable(rows) {
+  const key = $("#agentSort").value;
+  const keyword = $("#agentSearch").value.trim().toLowerCase();
+  const agents = (rows || []).filter(row => (row.agent || "未识别").toLowerCase().includes(keyword));
+  agents.sort((a,b) => {
+    if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
+    return (key === "absolute_satisfaction" ? 1 : -1) * (a[key] - b[key]);
+  });
   if (!agents || !agents.length) {
     return `<div class="empty">该业务当前筛选范围暂无人员接待数据</div>`;
   }
@@ -922,9 +935,11 @@ function renderReceptionBoard(data) {
 }
 
 async function loadReceptionBoard() {
+  if (!can("board")) return;
   try {
     const data = await api(`/api/reception/board?${receptionQuery().toString()}`);
     renderReceptionBoard(data);
+    $("#agentSearch").oninput = $("#agentSort").onchange = () => renderReceptionBoard(data);
   } catch (error) {
     const warnNode = $("#reception-board-warn");
     if (warnNode) {
@@ -1513,22 +1528,37 @@ function initInsightsProjects() {
 
 async function loadInsights() {
   if (!S.qaProject) initInsightsProjects();
-  if (!S.qaProject) return;
+  const request = ++S.reviewRequest;
   try {
     const reviewParams = new URLSearchParams({
-      days: "7",
-      limit: "200",
-      status: $("#quality-review-status")?.value || "actionable",
+      days: $("#reviewDays").value,
+      limit: "20", offset: String(S.reviewOffset),
+      project: $("#reviewProject").value,
+      agent: $("#reviewAgent").value.trim(),
+      status: $("#quality-review-status").value,
       level: $("#quality-review-level")?.value || "",
     });
     const [r, quality] = await Promise.all([
-      api(`/api/qa/insights?project=${encodeURIComponent(S.qaProject)}`),
+      S.qaProject ? api(`/api/qa/insights?project=${encodeURIComponent(S.qaProject)}`).catch(() => null) : null,
       api(`/api/quality/review/queue?${reviewParams.toString()}`),
     ]);
-    S.insights = r;
+    if (request !== S.reviewRequest) return;
+    if (S.reviewOffset && !quality.items.length) {
+      S.reviewOffset = Math.max(0, S.reviewOffset - 20);
+      return loadInsights();
+    }
     S.qualityReview = quality;
+    if (!r) {
+      renderQualityReview();
+      $("#qa-findings").textContent = "项目整改数据暂不可用";
+      return;
+    }
+    S.insights = r;
     renderInsights();
   } catch (e) {
+    if (request !== S.reviewRequest) return;
+    $("#reviewQueue").replaceChildren();
+    $("#quality-review-list").textContent = "加载失败 · " + e.message;
     $("#qa-findings").innerHTML = `<div class="err">加载失败：${esc(e.message)}</div>`;
   }
 }
@@ -1539,11 +1569,23 @@ function renderQualityReview() {
   const items = data.items || [];
   $("#quality-review-summary").textContent =
     `待复核 ${counts.pending || 0} · 已确认 ${counts.confirmed || 0} · 待申诉处理 ${counts.appealed || 0} · 误报 ${counts.dismissed || 0}`;
-  $("#quality-review-list").innerHTML = items.slice(0, 50).map((item) => {
+  const total = data.filtered_total || 0;
+  $("#prevReview").disabled = !S.reviewOffset;
+  $("#nextReview").disabled = S.reviewOffset + items.length >= total;
+  $("#pageReview").textContent = total ? `${S.reviewOffset + 1}–${S.reviewOffset + items.length} / ${total}` : "共 0 条";
+  const queue = $("#reviewQueue");
+  const current = queue.querySelector("[aria-current=true]");
+  const priorIndex = Number(current?.dataset.index || 0);
+  const priorKey = current?.dataset.key;
+  queue.innerHTML = items.map((item, i) => `<button data-index="${i}" data-key="${esc(item.finding_key)}">
+    <span class="severity ${esc(item.ai_level)}">${esc(item.ai_level)}</span>
+    <b>${esc(item.agent)}</b><small>${esc(item.issue_name)}</small></button>`).join("");
+  $("#quality-review-list").innerHTML = items.map((item) => {
     const canDecide = item.status === "pending";
     const canAppeal = item.status === "appealed";
     return `
       <article class="insight-card quality-review-card" data-key="${esc(item.finding_key)}">
+        <div class="review-evidence">
         <div class="insight-head">
           <span class="badge ${item.ai_level === "A" ? "escalate" : "suggest"}">AI 初筛 ${esc(item.ai_level)}</span>
           <b>${esc(item.issue_name)}</b>
@@ -1555,16 +1597,45 @@ function renderQualityReview() {
         ${item.evidence ? `<div class="kv"><span class="k">命中证据</span><span>${esc(item.evidence)}${item.replacement ? ` → ${esc(item.replacement)}` : ""}</span></div>` : ""}
         ${item.needs_identity ? `<p class="muted">客服身份未识别：只能驳回，需恢复身份识别后才能确认定责。</p>` : ""}
         ${item.appeal_reason ? `<div class="kv"><span class="k">员工申诉</span><span>${esc(item.appeal_reason)}</span></div>` : ""}
+        <p class="muted">${esc(item.project || "未识别项目")} · ${esc(monitorPlatformName(item.platform))} · ${esc(item.category)}</p>
+        ${item.review_note ? `<p>复核意见 · ${esc(item.review_note)}</p>` : ""}
+        ${item.decision_history?.length ? `<details><summary>处理记录</summary>${item.decision_history.map(h => `<p>${esc(h.actor)} · ${esc(h.action)} · ${esc(h.note)}</p>`).join("")}</details>` : ""}
+        </div><div class="review-decision">
+        <b>${item.final_level ? "正式定级 · " + esc(item.final_level) + " 类" : "人工复核"}</b>
+        <p class="muted">${esc(item.status_label)} · ${item.deduction || 0} 分扣分</p>
+        ${canDecide || canAppeal ? `<input class="review-note" maxlength="600" aria-label="处理意见" placeholder="${canAppeal ? "请填写申诉处理依据" : "填写复核意见或误报原因"}">` : ""}
         ${canDecide ? `<div class="qa-card-actions">
-          <button class="primary quality-confirm" data-key="${esc(item.finding_key)}" data-level="${esc(item.ai_level)}" ${item.needs_identity ? "disabled" : ""}>确认 ${esc(item.ai_level)} 类</button>
+          <select aria-label="最终定级" class="final-grade">${["A","B","C"].map(level => `<option value="${level}" ${level === item.ai_level ? "selected" : ""}>${level} 类</option>`).join("")}</select>
+          <button class="primary quality-confirm" data-key="${esc(item.finding_key)}" data-level="${esc(item.ai_level)}" ${item.needs_identity ? "disabled" : ""}>确认定级</button>
           <button class="ghost quality-dismiss" data-key="${esc(item.finding_key)}">判为误报</button>
         </div>` : ""}
         ${canAppeal ? `<div class="qa-card-actions">
           <button class="primary quality-appeal-accept" data-key="${esc(item.finding_key)}">申诉通过并撤销</button>
           <button class="ghost quality-appeal-uphold" data-key="${esc(item.finding_key)}">驳回申诉并维持</button>
         </div>` : ""}
-      </article>`;
-  }).join("") || `<div class="empty">近 7 天没有需要处理的 A/B/C 类质检线索。</div>`;
+      </div></article>`;
+  }).join("") || `<div class="empty">所选范围暂无匹配线索。</div>`;
+
+  function selectReview(index) {
+    Array.from(queue.children).forEach((button, i) => {
+      button.setAttribute("aria-current", String(i === index));
+      $("#quality-review-list").children[i].hidden = i !== index;
+    });
+    $("#quality-review-list").scrollTop = 0;
+  }
+  queue.onclick = event => {
+    const button = event.target.closest("button");
+    if (button) selectReview(Number(button.dataset.index));
+  };
+  queue.onkeydown = event => {
+    if (!["ArrowDown","ArrowUp"].includes(event.key)) return;
+    event.preventDefault();
+    const target = event.key === "ArrowDown" ? event.target.nextElementSibling : event.target.previousElementSibling;
+    target?.click();
+    target?.focus();
+  };
+  const match = items.findIndex(row => row.finding_key === priorKey);
+  selectReview(match < 0 ? Math.min(priorIndex, items.length - 1) : match);
 
   const decide = async (button, decision) => {
     button.disabled = true;
@@ -1572,7 +1643,8 @@ function renderQualityReview() {
       await api("/api/quality/review/decide", {
         finding_key: button.dataset.key,
         decision,
-        final_level: button.dataset.level || undefined,
+        final_level: button.closest("article").querySelector(".final-grade").value,
+        note: button.closest("article").querySelector(".review-note").value.trim(),
       });
       toast(decision === "confirm" ? "已确认并生成正式质检结果" : "已标记误报");
       await loadInsights();
@@ -1582,11 +1654,8 @@ function renderQualityReview() {
     }
   };
   const resolveAppeal = async (button, resolution) => {
-    const note = window.prompt(
-      resolution === "accept" ? "填写申诉通过的依据" : "填写维持原判的依据",
-      "",
-    );
-    if (note === null || !note.trim()) return;
+    const note = button.closest("article").querySelector(".review-note").value.trim();
+    if (!note) return toast("请填写申诉处理依据");
     button.disabled = true;
     try {
       await api("/api/quality/appeal/resolve", {
@@ -2032,13 +2101,15 @@ function tabAllowed(tab) {
 function applyAuthenticatedUser(user) {
   S.user = user;
   $("#authUser").hidden = false;
+  $("#dashUser").textContent = user.display_name || user.username;
+  $("#dashUser").onclick = () => openPasswordModal(false);
   $("#authName").textContent = user.display_name || user.username;
   $("#authRole").textContent = `${user.role_label} · ${user.channels
     .map((channel) => chName(channel))
     .join(" / ") || "未分配平台"}`;
   $("#authAvatar").textContent = (user.display_name || user.username || "用").slice(0, 1);
   document.body.dataset.role = user.role;
-  $$(".tab[data-permission], .tab[data-permission-any]").forEach((tab) => {
+  $$(".tabs [data-permission], .tab[data-permission-any]").forEach((tab) => {
     tab.hidden = !tabAllowed(tab);
   });
 }
@@ -2275,7 +2346,7 @@ async function refresh() {
   } catch (e) { /* 服务重启期间忽略 */ }
 }
 
-const APP_VIEWS = ["monitor", "myqa", "reception", "supervisor", "insights", "accounts"];
+const APP_VIEWS = ["overview", "voc", "kb", "monitor", "myqa", "reception", "supervisor", "insights", "accounts"];
 
 function switchView(v) {
   if (!APP_VIEWS.includes(v)) v = "monitor";
@@ -2288,12 +2359,18 @@ function switchView(v) {
   $$("main.view").forEach((node) => {
     node.hidden = node.id !== `view-${v}`;
   });
+  if (v === "overview") loadOverview();
+  if (v === "voc") loadVoc();
+  if (v === "kb") loadKb();
   if (v === "reception") {
+    $(".reception-board-panel").hidden = !can("board");
+    $("#btn-reception-sync").hidden = !can("monitor.all");
     loadReception();
     loadReceptionSyncStatus();
   }
   if (v === "supervisor") {
     loadSupervisor();
+    if (can("qa.review")) loadTeamBrief();
   }
   if (v === "insights") {
     initInsightsProjects();
@@ -2314,6 +2391,7 @@ function switchView(v) {
 }
 
 function boot() {
+  bindOverview();
   $$(".tab").forEach((t) => t.onclick = () => switchView(t.dataset.view));
   $("#authUser").onclick = () => openPasswordModal(false);
   $("#logoutButton").onclick = (event) => {
@@ -2347,8 +2425,18 @@ function boot() {
   $("#btn-extract").onclick = runExtract;
   $("#btn-apply").onclick = applyDrafts;
   $("#btn-refresh-insights").onclick = loadInsights;
-  $("#quality-review-status").onchange = loadInsights;
-  $("#quality-review-level").onchange = loadInsights;
+  function reviewPage(offset) {
+    S.reviewOffset = offset;
+    $("#reviewQueue").replaceChildren();
+    $("#reviewQueue").scrollTop = 0;
+    $("#quality-review-list").scrollTop = 0;
+    loadInsights();
+  }
+  for (const id of ["reviewAgent", "reviewDays", "reviewProject", "quality-review-status", "quality-review-level"]) {
+    $("#" + id).onchange = () => reviewPage(0);
+  }
+  $("#prevReview").onclick = () => reviewPage(Math.max(0, S.reviewOffset - 20));
+  $("#nextReview").onclick = () => reviewPage(S.reviewOffset + 20);
   $("#btn-refresh-myqa").onclick = loadMyQa;
   $("#btn-refresh-monitor").onclick = loadMonitor;
   $("#btn-voc-refresh").onclick = loadVoc;
@@ -2371,6 +2459,7 @@ function boot() {
       loadVoc();
     };
   });
+  $("#monitor-project").onchange = loadMonitor;
   $("#monitor-days").onchange = loadMonitor;
   $("#monitor-agent").onchange = loadMonitor;
   $("#monitor-platform").onchange = loadMonitor;
@@ -2474,14 +2563,16 @@ function boot() {
     if (h && APP_VIEWS.includes(h)) {
       switchView(h);
     } else {
-      switchView("monitor");
+      switchView("overview");
     }
   }).catch((error) => {
     toast(error.message || "账号信息加载失败");
   });
   S.timer = setInterval(() => { if (!$("#view-work").hidden) refresh(); }, 2000);
   S.monitorTimer = setInterval(() => {
+    if (document.hidden || S.forcedPasswordChange) return;
     if (!$("#view-monitor").hidden) loadMonitor();
+    if (!$("#view-overview").hidden && !$("#evidence").open) loadOverview();
   }, 10000);
 }
 

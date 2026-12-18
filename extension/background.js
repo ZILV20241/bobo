@@ -5,6 +5,7 @@ importScripts(
   "data/qa-config.js",
   "data/deployment-config.js",
   "shared/semantic-client.js",
+  "shared/outbox.js",
 );
 
 if (chrome.sidePanel?.setPanelBehavior) {
@@ -176,7 +177,7 @@ async function callBpo(path, payload, timeoutMs = 20000) {
     });
     const data = await response.json();
     if (!response.ok) {
-      throw new Error(data?.error || `源系统中台 HTTP ${response.status}`);
+      throw Object.assign(new Error(data?.error || `源系统中台 HTTP ${response.status}`), {status:response.status});
     }
     return data;
   } finally {
@@ -485,7 +486,20 @@ function monitorEventId(payload) {
   return `qa-${(hash >>> 0).toString(16)}`;
 }
 
+const reports = createReportOutbox(chrome.storage.session, callBpo, bpoEndpoint());
+const retryName = "qa-retry";
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === retryName) reports.retry().catch(() => {});
+});
+chrome.alarms.get(retryName).then(alarm => {
+  if (!alarm) chrome.alarms.create(retryName, {periodInMinutes: 1});
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "QA_REPORT_STATUS") {
+    reports.count().then(count => sendResponse({count})).catch(() => sendResponse({count:null}));
+    return true;
+  }
   if (message?.type === "QA_QC_STANDARD_GET") {
     getQcStandard(Boolean(message.force))
       .then(sendResponse)
@@ -642,6 +656,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         : [];
       return {
         ok: true,
+        degraded: !copilotResult?.ok || (Boolean(input.draft?.trim()) && !guard),
+        references: (copilotResult?.citations || []).slice(0, 2).map(hit => String(hit.q || "").slice(0, 120)).filter(Boolean),
         mode: "qc_only",
         suggestion: "",
         analysis: null,
@@ -662,8 +678,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
-  if (message?.type === "QA_MONITOR_EVENT") {
-    const payload = message.payload || {};
+  if (message?.type === "QA_MONITOR_EVENT" || message?.type === "QA_DRAFT_QC_EVENT") {
+    const draft = message.type === "QA_DRAFT_QC_EVENT";
+    const payload = {...message.payload, message_state: draft ? "draft" : "sent"};
     if (!payload.issues?.length) {
       sendResponse({ ok: true, recorded: false, reason: "no_issues" });
       return false;
@@ -680,55 +697,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return false;
     }
     recentMonitorEvents.set(eventId, now);
-    callBpo(
-      "/api/monitor/events",
-      {
-        ...payload,
-        client_event_id: eventId,
-      },
-      5000,
-    )
-      .then(sendResponse)
-      .catch((error) => {
+    reports.submit(draft ? "/api/monitor/draft-events" : "/api/monitor/events",
+      {...payload, client_event_id: eventId})
+      .then(result => {
+        if (result?.error && !result.queued) recentMonitorEvents.delete(eventId);
+        sendResponse(result);
+      })
+      .catch(error => {
         recentMonitorEvents.delete(eventId);
-        sendResponse({ ok: false, error: String(error?.message || error) });
-      });
-    return true;
-  }
-
-  if (message?.type === "QA_DRAFT_QC_EVENT") {
-    const payload = {
-      ...(message.payload || {}),
-      message_state: "draft",
-    };
-    if (!payload.issues?.length) {
-      sendResponse({ ok: true, recorded: false, reason: "no_issues" });
-      return false;
-    }
-    const eventId = monitorEventId(payload);
-    const now = Date.now();
-    for (const [key, timestamp] of recentMonitorEvents) {
-      if (now - timestamp > MONITOR_DEDUPE_MS) {
-        recentMonitorEvents.delete(key);
-      }
-    }
-    if (recentMonitorEvents.has(eventId)) {
-      sendResponse({ ok: true, recorded: false, reason: "duplicate" });
-      return false;
-    }
-    recentMonitorEvents.set(eventId, now);
-    callBpo(
-      "/api/monitor/draft-events",
-      {
-        ...payload,
-        client_event_id: eventId,
-      },
-      5000,
-    )
-      .then(sendResponse)
-      .catch((error) => {
-        recentMonitorEvents.delete(eventId);
-        sendResponse({ ok: false, error: String(error?.message || error) });
+        sendResponse({ok:false, error:error.message});
       });
     return true;
   }

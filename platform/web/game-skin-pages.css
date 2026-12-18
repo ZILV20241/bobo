@@ -1,28 +1,12 @@
-/* 游戏品牌色 · 独立页面（双项目看板 / 质检标准配置 / 人员接待看板）
-   与 game-skin.css 同一套色板，放在页面原有样式之后加载。 */
-:root{
-  --gm-navy:#1B2333; --gm-navy-2:#252F44; --gm-duck:#FFB020; --gm-duck-ink:#3A2A00;
-  --gm-red:#E5484D; --gm-bg:#F4F5F8; --gm-line:#E6E8EE; --gm-ink:#1B2333; --gm-muted:#6B7385;
-  --bg:#F4F5F8; --brand:#FFB020; --ink:#1B2333; --muted:#6B7385; --line:#E6E8EE;
-}
-body{ background:var(--gm-bg) !important; color:var(--gm-ink); }
-/* 双项目看板顶部主视觉 */
-.board-hero{
-  background:radial-gradient(520px 220px at 88% 0%, rgba(255,176,32,.22), transparent 70%),
-             radial-gradient(420px 200px at 70% 120%, rgba(229,72,77,.16), transparent 70%),
-             var(--gm-navy) !important;
-  border-radius:14px !important; box-shadow:0 10px 30px rgba(27,35,51,.18) !important;
-}
-.board-hero::after{ display:none !important; }
-.board-hero button,.board-hero .btn{ background:var(--gm-duck) !important; color:var(--gm-duck-ink) !important; border:0 !important; }
-/* 质检标准配置 */
-body > header{ background:var(--gm-navy) !important; }
-body > header ~ * th, main > table th, table[data-sheet] th{ background:var(--gm-navy-2) !important; color:#fff !important; }
-.board-shell th, .board-table th{ background:transparent; }
-.btn.primary,button.primary,#save{ background:var(--gm-duck) !important; color:var(--gm-duck-ink) !important; }
-/* 人员接待看板 */
-header.hero{ background:var(--gm-navy) !important; color:#fff; padding:22px 24px; border-radius:14px; }
-header.hero .sub{ color:rgba(255,255,255,.65) !important; }
-.card,section.card{ border-radius:12px; border:1px solid var(--gm-line); box-shadow:0 1px 2px rgba(27,35,51,.04),0 4px 14px rgba(27,35,51,.05); }
-input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--gm-duck) !important; box-shadow:0 0 0 3px rgba(255,176,32,.22) !important; }
-input[type=checkbox]{ accent-color:var(--gm-duck); }
+@import url("palette.css");
+body > header,header.hero,body .board-hero{background:#121418;color:var(--ink)}
+body .board-hero{background:linear-gradient(90deg,#111319 10%,#10111477),url(race.webp) center 47%/cover}
+body .board-hero::after{display:none}
+body table,body table :is(td,th),body .card{background:var(--panel);color:var(--ink);border-color:var(--line)}
+body table th{background:#24272e;color:var(--amber)}
+body .hint,body .sub{color:var(--muted)}
+.rule-sandbox{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.rule-sandbox h2{margin:0;font-size:18px}
+.rule-sandbox textarea{display:block;margin:12px 0}
+.rule-sandbox pre{font:inherit;white-space:pre-wrap;color:var(--amber)}
+body main table[data-sheet] :is(textarea,input[type=text]){border-color:var(--line)}

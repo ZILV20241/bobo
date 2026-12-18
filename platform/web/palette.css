@@ -1,0 +1,22 @@
+:root {
+  color-scheme: dark;
+  --bg:#0c0e11; --panel:#181b20; --card:var(--panel); --ink:#f6f6f7; --muted:#b1b6c0;
+  --line:#35383f; --blue:#8ed9ff; --blue-50:#1a3041; --green:#72e2bf; --green-50:#12392f;
+  --amber:#ffc15b; --amber-50:#382917; --red:#ff857d; --red-50:#421f24;
+  --violet:#c5aeff; --violet-50:#302640; --navy:var(--ink); --orange:var(--amber);
+  accent-color:var(--amber);
+}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:Arial,"Microsoft YaHei","PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit}
+button:enabled,summary{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.55}
+input:not([type=checkbox]),textarea,select,.ghost {
+  background:#101216;color:var(--ink);border:1px solid #41444c;border-radius:6px;padding:7px 10px
+}
+button.primary,.mode-tab.active,.login-button,#save{
+  background:linear-gradient(110deg,#ffcf74,#ffae36);color:#211708;box-shadow:none;font-weight:700
+}
+button.primary:hover,.login-button:hover{background:#ffcf78}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+a{color:var(--amber)}

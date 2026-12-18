@@ -3,33 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>客服质检中台 · 纯质检与接待分析</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/style.css?v=20261211e">
-<link rel="stylesheet" href="/static/egg-skin.css?v=20261218">
+<title>BOBO · 客服质检中台</title>
+<link rel="icon" href="/static/duck.svg">
+<link rel="stylesheet" href="/static/style.css?v=racing1">
+
 <link rel="stylesheet" href="/static/voc.css?v=20261212">
-<link rel="stylesheet" href="/static/game-skin.css?v=20261218">
+<link rel="stylesheet" href="/static/game-skin.css?v=racing1">
 </head>
 <body>
 <header class="top sidebar">
-  <div class="brand">
-    <div class="logo">BPO</div>
-    <div>
-      <div class="title">客服中台</div>
-      <div class="sub">质检监控 · 接待类型分析</div>
-    </div>
-  </div>
-  <a class="download-plugin" href="/qc-rules">质检标准配置</a>
-  <a class="download-plugin" href="/download/extension" download title="下载插件安装包 zip">下载插件包</a>
+  <a class="race-brand" href="/"><img src="/static/duck.svg" alt="">BOBO</a>
 </header>
-
-<nav class="tabs sidebar">
-  <button class="tab active" data-view="monitor" data-permission="monitor.all">实时质检</button>
-  <button class="tab" data-view="myqa" data-permission="monitor.self">我的质检</button>
-  <button class="tab" data-view="reception">接待分析</button>
-  <button class="tab" data-view="supervisor" data-permission="monitor.all">数字主管</button>
-  <button class="tab" data-view="insights" data-permission="qa.review">质检整改</button>
-  <button class="tab" data-view="accounts" data-permission="accounts.manage">账号管理</button>
+<nav class="tabs sidebar" aria-label="主导航">
+  <span class="nav-caption">工作空间</span>
+  <button class="tab" data-view="overview" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-6m7 6V4m7 16V9"/></svg>数据总览</button>
+  <button class="tab" data-view="myqa" data-permission="monitor.self"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l6 6L21 5"/></svg>我的质检</button>
+  <button class="tab" data-view="monitor" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-5a9 9 0 0118 0v5M3 11h4v8H5q-2 0-2-3m18-5h-4v8h2q2 0 2-3M17 19q-1 3-6 2"/></svg>实时质检</button>
+  <button class="tab" data-view="insights" data-permission="qa.review"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4m6 0h4v17H5V4m4-2h6v4H9zM8 13l3 3 5-6"/></svg>复核与整改</button>
+  <button class="tab" data-view="reception"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V3m0 18h18M7 17v-4m6 4V5m6 12V9"/></svg>接待分析</button>
+  <button class="tab" data-view="supervisor" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM12 7V3m-1 0h2M8 12v2m8-2v2M9 17h6M2 11v5m20-5v5"/></svg>数字主管</button>
+  <button class="tab" data-view="voc" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 13h6"/></svg>客户之声</button>
+  <a href="/board" class="nav-link" data-permission="board"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-5 0h10M7 13l4-4 3 2 3-4"/></svg>双项目看板</a>
+  <span class="nav-caption">管理</span>
+  <button class="tab" data-view="kb" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>知识库</button>
+  <a href="/qc-rules" class="nav-link" data-permission="qa.review"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3M11 4h4v4h-4zM6 10h4v4H6zm7 6h4v4h-4z"/></svg>质检标准</a>
+  <button class="tab" data-view="accounts" data-permission="accounts.manage"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a4.5 4.5 0 110-9 4.5 4.5 0 010 9zM1 21v-1a7 6 0 0114 0v1m0-17a4 4 0 010 8m2 2q5 1 5 7"/></svg>账号管理</button>
+  <a class="nav-link" href="/download/extension" download><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>下载插件包</a>
   <div class="spacer"></div>
   <div id="authUser" class="auth-user" title="点击修改密码" hidden>
     <div id="authAvatar" class="auth-avatar">管</div>
@@ -40,6 +39,36 @@
     <button id="logoutButton" class="logout-button" type="button" title="退出登录">退出</button>
   </div>
 </nav>
+
+<main class="view cockpit" id="view-overview" hidden>
+  <div class="race">
+    <div class="bar">
+      <span>☰　　 工作台　 /　 <b>数据总览</b></span>
+      <select aria-label="项目" id="dashProject"><option value="">全部项目</option></select>
+      <select aria-label="平台" id="dashPlatform"><option value="">全部平台</option><option value="qiyu">七鱼</option><option value="udesk">UDesk</option></select>
+      <select aria-label="时间" id="dashDays"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+      <button id="dashRefresh" title="刷新数据" aria-label="刷新数据">↻</button><button id="dashUser" title="修改密码"></button>
+    </div>
+    <div class="hero-copy"><small>OPERATIONS　 /　01</small><h1>数据总览</h1><span id="raceSubtitle">超能下蛋鸭　 /　 一路狂飙</span></div>
+  </div>
+  <div class="dash-grid">
+    <div id="dashError" role="status" hidden></div>
+    <div id="dashKpis"></div>
+    <div class="dash-row">
+      <section class="dash-box">
+        <h2>已发送质检趋势 <span class="legend">● 风险事件　<i>● A 类线索</i></span></h2>
+        <div id="trendPlot"></div>
+      </section>
+      <section class="dash-box"><h2>复核工作台 <small>近 7 天 · 全部项目</small></h2><div id="tasks"></div></section>
+    </div>
+    <section class="dash-box">
+      <h2>最新风险记录 <button class="jump" id="goMonitor">查看全部　↗</button></h2>
+      <div class="scroll-table"><table><thead><tr><th>风险等级</th><th>问题类型</th><th>客服</th><th>所属项目</th><th>平台</th><th>触发时间</th><th>操作</th></tr></thead><tbody id="riskRows"></tbody></table></div>
+      <div class="dash-foot" id="dashTime"></div>
+    </section>
+  </div>
+  <dialog id="evidence"><form method="dialog"><button class="ghost">关闭　×</button></form><div id="riskDetail"></div></dialog>
+</main>
 
 <main id="view-voc" class="view voc" hidden>
   <div class="voc-wrap">
@@ -345,6 +374,7 @@
             <option value="30">近 30 天</option>
             <option value="90">近 90 天</option>
           </select>
+          <select id="monitor-project" aria-label="监控项目"><option value="">全部项目</option></select>
           <select id="monitor-agent"><option value="">全部坐席</option></select>
           <select id="monitor-platform">
             <option value="">全部平台</option>
@@ -447,6 +477,15 @@
         <h2>人员接待看板</h2>
         <p class="muted">按业务查看每人的接待量、首响、均响与绝对满意度；绝对满意度 = 满意评价数 ÷ 接待量，未评价不计为满意。</p>
       </div>
+      <div class="monitor-filters">
+        <input type="search" id="agentSearch" placeholder="搜索坐席" aria-label="搜索坐席">
+        <select id="agentSort" aria-label="人员排序">
+          <option value="receptions">接待量从高到低</option>
+          <option value="first_response_avg_sec">首响从慢到快</option>
+          <option value="avg_response_avg_sec">均响从慢到快</option>
+          <option value="absolute_satisfaction">绝对满意度从低到高</option>
+        </select>
+      </div>
     </div>
     <div id="reception-board-warn" class="reception-board-warn" hidden></div>
     <div class="qa-kpis" id="reception-board-kpis"></div>
@@ -478,6 +517,10 @@
 
 <main id="view-supervisor" class="view supervisor" hidden>
   <div class="supervisor-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>团队质检简报 · 近 7 天</h2><button class="ghost" id="saveBrief">下载简报</button></div>
+      <div id="teamBrief"></div>
+    </section>
     <section class="panel">
       <div class="panel-head">
         <div>
@@ -540,12 +583,17 @@
         <p class="muted">AI 线索必须由质检员确认后才会进入正式结果；误报直接驳回，员工可对正式结果发起申诉。</p>
       </div>
       <div class="monitor-filters">
+        <input id="reviewAgent" aria-label="坐席姓名" placeholder="坐席姓名（精确）" size="12">
+        <select id="reviewDays" aria-label="复核周期"><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option></select>
+        <select id="reviewProject" aria-label="复核项目"><option value="">全部项目</option><option>超能下蛋鸭</option><option>一路狂飙</option></select>
         <select id="quality-review-status">
           <option value="actionable" selected>待处理</option>
           <option value="pending">仅待复核</option>
           <option value="appealed">仅申诉</option>
           <option value="confirmed">已确认</option>
           <option value="dismissed">已判误报</option>
+          <option value="appeal_accepted">申诉通过</option>
+          <option value="appeal_rejected">维持原判</option>
           <option value="">全部记录</option>
         </select>
         <select id="quality-review-level">
@@ -557,7 +605,11 @@
         <span class="muted" id="quality-review-summary"></span>
       </div>
     </div>
-    <div class="insight-list" id="quality-review-list"></div>
+    <div class="review-desk">
+      <div id="reviewQueue" aria-label="本页线索"></div>
+      <div class="insight-list" id="quality-review-list"></div>
+    </div>
+    <div class="pager"><button id="prevReview" class="ghost">上一页</button><span id="pageReview"></span><button id="nextReview" class="ghost">下一页</button></div>
   </section>
   <div class="insights-grid">
     <section class="panel qa-cases-panel">
@@ -715,6 +767,7 @@
     </div>
   </form>
 </div>
-<script src="/static/app.js?v=20261218"></script>
+<script src="/static/overview.js?v=racing1"></script>
+<script src="/static/app.js?v=racing1"></script>
 </body>
 </html>

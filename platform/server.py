@@ -22,6 +22,7 @@ if os.path.isdir(_VENDOR_DIR) and _VENDOR_DIR not in sys.path:
 
 from bpo import (  # noqa: E402
     agent_metrics,
+    extension_package,
     auth,
     buyer_problem_alerts,
     business_board,
@@ -48,7 +49,7 @@ from bpo.voc_reports import CustomerVoiceReportScheduler  # noqa: E402
 WEB_DIR = os.path.join(HERE, "web")
 BOARD_PATH = os.path.join(config.OUT_DIR, "看板.html")
 EXTENSION_DOWNLOAD = os.path.join(
-    HERE, "downloads", "boke-ai-copilot-extension-v0.8.25.zip"
+    HERE, "downloads", "boke-ai-copilot-extension-v0.9.0.zip"
 )
 EXTENSION_FILENAME = os.path.basename(EXTENSION_DOWNLOAD)
 EXTENSION_VERSION = EXTENSION_FILENAME.replace(
@@ -643,9 +644,13 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 days = max(1, min(90, int(params.get("days", ["7"])[0])))
                 limit = max(1, min(500, int(params.get("limit", ["200"])[0])))
+                offset = max(0, int(params.get("offset", ["0"])[0]))
             except ValueError:
-                days, limit = 7, 200
+                days, limit, offset = 7, 200, 0
             return self._json(quality_review.list_queue(
+                offset=offset,
+                project=params.get("project", [""])[0],
+                platform=params.get("platform", [""])[0],
                 days=days,
                 status=params.get("status", [""])[0],
                 level=params.get("level", [""])[0],
@@ -706,15 +711,25 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._redirect("/#reception")
             return
+        if path in extension_package.ASSETS:
+            if not self._require_permission(user, "qa.review"):
+                return
+            return self._static(str(extension_package.ROOT), extension_package.ASSETS[path], "text/javascript")
         if path in ("/qc-rules", "/qc-rules.html"):
+            if not self._require_permission(user, "qa.review"):
+                return
             return self._static(WEB_DIR, "qc_rules.html", "text/html; charset=utf-8")
         if path in ("/", "/index.html"):
             return self._static(WEB_DIR, "index.html", "text/html; charset=utf-8")
         if path == "/download/extension":
-            if not os.path.exists(EXTENSION_DOWNLOAD):
-                return self._json({"error": "extension package not found"}, 404)
-            with open(EXTENSION_DOWNLOAD, "rb") as handle:
-                data = handle.read()
+            if os.path.exists(EXTENSION_DOWNLOAD):
+                with open(EXTENSION_DOWNLOAD, "rb") as handle:
+                    data = handle.read()
+            else:
+                try:
+                    data = extension_package.package()
+                except OSError:
+                    return self._json({"error": "找不到插件源码或安装包"}, 404)
             self.send_response(200)
             self.send_header("Content-Type", "application/zip")
             self.send_header("Content-Length", str(len(data)))

@@ -37,7 +37,7 @@ test("实时播报只由已发送消息触发，草稿分析不再上报", () =>
   assert.doesNotMatch(content, /queueRealtimeMonitor/);
   assert.match(content, /message_state: "sent"/);
   assert.match(content, /enqueueSentMessageChecks\(sentAgentMessages/);
-  assert.match(content, /await reportSentMessage\(message\.text, history\)/);
+  assert.match(content, /await reportSentMessage\(message\.text, history, snapshot\)/);
 });
 
 test("实时播报按会话、已发送内容和问题去重，重复话术可逐条计数", () => {
