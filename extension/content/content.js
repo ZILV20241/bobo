@@ -2396,6 +2396,45 @@
           width: calc(100vw - 20px);
         }
       }
+      /* Keep this theme inside the shadow root of the host workbench. */
+      .qa-panel {
+        color-scheme: dark;
+        color: #f5f7fb;
+        background: #1c222d;
+        border-color: #485569;
+        accent-color: #ffc269;
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      .qa-header { background: #151b24; color: #ffcd83; }
+      .qa-title { font-size: 16px; }
+      .qa-subtitle, .qa-footer { color: #bdcadc; font-size: 12px; }
+      .qa-body { overflow: auto; }
+      .qa-body > * { flex-shrink: 0; }
+      .qa-summary, .qa-tools, .qa-footer { border-color: #394456; flex-wrap: wrap; }
+      .qa-live-context, .qa-issue, .qa-image-evidence {
+        background: #252f40;
+        color: #f5f7fb;
+        border-color: #3c495d;
+      }
+      .qa-summary-text, .qa-context-preview, .qa-check, .qa-empty,
+      .qa-evidence, .qa-issue-message, .qa-block-label, .qa-context-role {
+        color: #d3dfef; font-size: 13px; overflow-wrap: anywhere;
+      }
+      .qa-evidence { background: #151b24; padding: 8px; }
+      .qa-issue-name { font-size: 14px; }
+      .qa-counts [data-level=A], .qa-level[data-level=A] { background: #492931; color: #ffacaa; }
+      .qa-counts [data-level=B], .qa-level[data-level=B] { background: #463423; color: #ffcd83; }
+      .qa-counts [data-level=C], .qa-level[data-level=C] { background: #213c58; color: #a3d7ff; }
+      .qa-issue[data-level=C] { border-left-color: #8ecaff; }
+      .qa-tool-button, .qa-replace-button, .qa-insert-button {
+        background: #ffc269; color: #261907; border: 0;
+        padding: 7px 12px; font-size: 13px; font-weight: 700;
+      }
+      .qa-tool-button:hover, .qa-replace-button:hover { background: #ffdb9f; }
+      .qa-model-status[data-status=ready], .qa-suggestion-text { color: #79e1c0; }
+      .qa-model-status[data-status=checking] { color: #8ecaff; }
+      .qa-model-status[data-status=error], .qa-error { color: #ffabab; }
     </style>
     <aside class="qa-panel" data-collapsed="true" data-level="">
       <header class="qa-header">

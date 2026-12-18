@@ -34,3 +34,43 @@ body.egg-plugin{min-width:0;background:#0d0f12;color:#f4f4f6;margin:0}
 #references{font-size:12px;color:#ddd2be}
 [hidden]{display:none!important}
 button:enabled{cursor:pointer}
+
+/* Side panel and site settings share the same reading surfaces. */
+:root{--surface:#1c222d;--field:#131a23;--edge:#394456;--gold:#ffc269;--sub:#bdcadc;background:#11151c;font-size:14px}
+body.egg-plugin{background:#11151c;color:#f5f7fb;accent-color:var(--gold)}
+.egg-plugin :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.egg-plugin .app{padding:14px;gap:13px;grid-template-columns:minmax(0,1fr)}
+.egg-plugin :is(.header,.popup header){background:#191f29;border-bottom:1px solid var(--edge);padding:16px;margin:-14px -14px 2px}
+.egg-plugin .header h1,.popup h1{font-size:17px}
+.egg-plugin .brand-copy p,.egg-plugin .run-state{font-size:12px}
+.egg-plugin :is(.content-card,.config-card,.summary-card,.model-settings){background:var(--surface);border:1px solid var(--edge);border-radius:12px;padding:15px}
+.egg-plugin .summary-card{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.egg-plugin .summary-card h2{color:#fff;font-size:21px}
+.egg-plugin :is(.eyebrow,summary,label span,.summary-card p,.mini-label,.customer-text,.issue small,.empty,.context-state,.section-title span,.frontline-item small,.image-ocr,.button,select,#checkState,.health,#syncState){font-size:13px;line-height:1.65}
+.egg-plugin .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.egg-plugin .count{padding:6px;display:flex;flex-direction:row-reverse;justify-content:center;align-items:center;gap:9px;font-size:13px}
+.egg-plugin .count b{font-size:19px}
+.egg-plugin .health{padding:0 2px}
+.egg-plugin .health span{flex:1;min-width:120px}
+.egg-plugin .health .button,.egg-plugin .popup button.primary{background:var(--gold);color:#261907;border:none;font-weight:700}
+.egg-plugin :is(select,input,textarea,.button.secondary,.popup .secondary,.pick-button){color:#f4f6fa;border:1px solid #48566b;background:var(--field)}
+.egg-plugin .button,.egg-plugin .popup button{min-height:36px;padding:7px 12px;font-size:13px;border-radius:8px}
+.egg-plugin .brand-mark{background:none}
+.egg-plugin :is(.issues .issue,.customer-message,.customer-messages,.image-ocr,.frontline-item,.context-details){background:#263040;border-color:var(--edge);padding:11px;color:var(--sub)}
+.egg-plugin .issues .issue{border-left:3px solid #8ecaff;border-radius:5px 10px 10px 5px}
+.egg-plugin .issue[data-level=A]{border-left-color:#ff9796}
+.egg-plugin .issue[data-level=B]{border-left-color:var(--gold)}
+.egg-plugin .issue strong{font-size:15px}
+.egg-plugin .issue p{font-size:14px;color:#e4ebf7}
+.egg-plugin .customer-message{padding:4px 0;border:none}
+.egg-plugin .context-details summary{color:#d1e7ff}
+.egg-plugin .popup header{margin:-18px -18px 16px;padding:20px 20px 20px 72px;background:#1c222d url(duck.svg) 18px center/42px auto no-repeat}
+.egg-plugin .popup>label.field{grid-template-columns:94px minmax(0,1fr);gap:6px}
+.egg-plugin :is(.popup header p,.check-row,.status,.model-note,.popup footer){color:var(--sub);font-size:13px;line-height:1.65}
+.egg-plugin .popup input:not([type=checkbox]),.egg-plugin .popup select{font-size:14px;min-height:38px;min-width:0}
+.egg-plugin .model-settings summary{font-size:14px}
+.egg-plugin .model-badge{background:#293342;color:#d4dfef}
+.egg-plugin :is(.model-badge[data-enabled=true],.status[data-kind=success]){color:#7fe7c6;background:#173d38}
+.egg-plugin :is(.status[data-kind=error],.model-note[data-risk=external]){color:#ffb0ac;background:#472b32}
+.egg-plugin .popup .actions{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.egg-plugin .popup .actions button{min-height:42px;font-size:14px}

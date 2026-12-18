@@ -21,7 +21,7 @@
             <span class="local-dot"></span>
             本机运行
           </span>
-          <span class="version">中台融合版 v0.7.0</span>
+          <span class="version">本地演示</span>
           <a class="topbar-link" href="floating.html">预览悬浮模式</a>
         </div>
       </div>
@@ -192,7 +192,7 @@
         <div class="assistant-heading">
           <span class="eyebrow">实时结果</span>
           <h2>质检助手</h2>
-          <p>面板就是浏览器扩展中实际显示的交互组件。</p>
+          <p>本地规则试跑，所有输入仅用于本页演示。</p>
         </div>
         <section id="assistantSlot" class="assistant-slot" aria-label="实时质检面板"></section>
 
@@ -213,12 +213,12 @@
         </section>
 
         <section class="pending-card">
-          <span class="eyebrow">下一阶段</span>
-          <h3>需要页面适配后接入</h3>
+          <span class="eyebrow">使用说明</span>
+          <h3>演示范围</h3>
           <ul>
-            <li>自动读取真实客户消息和发送事件</li>
-            <li>首响、均响、关框、邀评和分类状态</li>
-            <li>本地小模型语义判断与强制发送拦截</li>
+            <li>切换场景后可直接编辑客服回复。</li>
+            <li>仅运行本地质检规则，不调用线上模型。</li>
+            <li>模拟发送只更新本页历史记录。</li>
           </ul>
         </section>
       </aside>
@@ -245,7 +245,7 @@
     </script>
     <script src="../data/qa-config.js"></script>
     <script src="../shared/qa-engine.js"></script>
-    <script src="../content/content.js"></script>
+    <script src="local-panel.js"></script>
     <script src="demo.js"></script>
   </body>
 </html>

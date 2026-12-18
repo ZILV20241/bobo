@@ -15,14 +15,16 @@
     td:nth-child(4){width:190px}td:nth-child(5){width:26%}td:nth-child(6){width:30%}textarea,input[type=text]{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;padding:6px;font:inherit;font-size:12px}
     textarea{min-height:62px;resize:vertical}.status{margin-left:10px;font-size:13px}
   </style>
-  <link rel="stylesheet" href="/static/game-skin-pages.css?v=racing1">
+  <link rel="stylesheet" href="/static/game-skin-pages.css?v=studio2">
+<link rel="stylesheet" href="/static/studio.css?v=2">
 </head>
-<body>
+<body class="rules-page">
 <header>
-  <h1>质检标准配置</h1><span id="status" class="status"></span>
+  <img src="/static/duck.svg" alt="BOBO" width="44"><h1>质检标准</h1><span id="status" class="status"></span>
   <a class="back" href="/">返回中台</a><button id="save" class="btn save">保存并生效</button>
 </header>
 <main>
+  <aside class="rule-tools">
   <p class="hint">管理员可随时调整规则启用状态、级别、判定说明和豁免口径。保存会自动备份旧版本并记录修改日志。</p>
   <section class="rule-sandbox">
     <h2>发布前试跑</h2>
@@ -33,7 +35,15 @@
     <textarea id="sample" placeholder="输入脱敏的客服草稿" maxlength="1800"></textarea>
     <pre id="comparison" role="status"></pre>
   </section>
-  <div id="content">正在加载质检标准…</div>
+  </aside>
+  <section class="rule-work">
+    <div class="rule-filter">
+      <select id="ruleGroup" aria-label="规则分类"><option value="">全部分类</option></select>
+      <input id="ruleSearch" type="search" aria-label="搜索规则" placeholder="搜索规则、说明或豁免口径">
+      <span id="ruleCount" role="status"></span>
+    </div>
+    <div id="content">正在加载质检标准…</div>
+  </section>
 </main>
 <script src="/rules/config.js"></script>
 <script src="/rules/engine.js"></script>
@@ -46,9 +56,33 @@ async function api(path, body) {
   if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
+const ruleGroup = document.getElementById("ruleGroup");
+const ruleSearch = document.getElementById("ruleSearch");
+function filterRules() {
+  const q = ruleSearch.value.trim().toLowerCase();
+  let count = 0;
+  for (const table of document.querySelectorAll("table[data-sheet]")) {
+    let matches = 0;
+    for (const row of table.tBodies[0].rows) {
+      const fields = Array.from(row.querySelectorAll("textarea, input[type=text]"), field => field.value);
+      row.hidden = Boolean(ruleGroup.value && ruleGroup.value !== table.dataset.sheet)
+        || ![row.textContent, ...fields].join(" ").toLowerCase().includes(q);
+      if (!row.hidden) matches++;
+    }
+    table.hidden = table.previousElementSibling.hidden = !matches;
+    count += matches;
+  }
+  document.getElementById("ruleCount").textContent = count ? `共 ${count} 条` : "未找到匹配规则";
+  document.getElementById("content").scrollTop = 0;
+}
+ruleGroup.onchange = ruleSearch.oninput = filterRules;
 function render() {
   const sheets = state.standard.sheets || {};
   const root = document.getElementById("content");
+  const chosen = ruleGroup.value;
+  ruleGroup.replaceChildren(new Option("全部分类", ""));
+  Object.keys(sheets).forEach(name => ruleGroup.add(new Option(name, name)));
+  ruleGroup.value = Object.hasOwn(sheets, chosen) ? chosen : "";
   root.innerHTML = Object.entries(sheets).map(([sheetName, sheet]) => {
     const rules = sheet.rules || [];
     return `<h2 class="sheet-title">${esc(sheetName)}（${rules.length}条）</h2>
@@ -58,10 +92,11 @@ function render() {
         <td><input type="text" data-key="level" value="${esc(r.level || "")}"></td>
         <td>${esc(r.source_row || r.id || "")}</td>
         <td>${esc(r.item || r.section || "")}</td>
-        <td><textarea data-key="rule">${esc(r.rule || "")}</textarea><textarea data-key="details">${esc(r.details || "")}</textarea></td>
-        <td><textarea data-key="exemption">${esc(r.exemption || "")}</textarea></td>
+        <td><textarea aria-label="判定规则" placeholder="判定规则" data-key="rule">${esc(r.rule || "")}</textarea><textarea aria-label="详细说明" placeholder="详细说明" data-key="details">${esc(r.details || "")}</textarea></td>
+        <td><textarea aria-label="豁免口径" placeholder="豁免口径" data-key="exemption">${esc(r.exemption || "")}</textarea></td>
       </tr>`).join("")}</tbody></table>`;
   }).join("");
+  filterRules();
 }
 async function load() {
   try {

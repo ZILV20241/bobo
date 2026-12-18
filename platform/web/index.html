@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BOBO · 客服质检中台</title>
 <link rel="icon" href="/static/duck.svg">
-<link rel="stylesheet" href="/static/style.css?v=racing1">
+<link rel="stylesheet" href="/static/style.css?v=studio2">
 
 <link rel="stylesheet" href="/static/voc.css?v=20261212">
-<link rel="stylesheet" href="/static/game-skin.css?v=racing1">
+<link rel="stylesheet" href="/static/game-skin.css?v=studio2">
+<link rel="stylesheet" href="/static/studio.css?v=2">
 </head>
 <body>
 <header class="top sidebar">
@@ -20,11 +21,12 @@
   <button class="tab" data-view="myqa" data-permission="monitor.self"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l6 6L21 5"/></svg>我的质检</button>
   <button class="tab" data-view="monitor" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-5a9 9 0 0118 0v5M3 11h4v8H5q-2 0-2-3m18-5h-4v8h2q2 0 2-3M17 19q-1 3-6 2"/></svg>实时质检</button>
   <button class="tab" data-view="insights" data-permission="qa.review"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4m6 0h4v17H5V4m4-2h6v4H9zM8 13l3 3 5-6"/></svg>复核与整改</button>
+  <span class="nav-caption">分析与洞察</span>
   <button class="tab" data-view="reception"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V3m0 18h18M7 17v-4m6 4V5m6 12V9"/></svg>接待分析</button>
   <button class="tab" data-view="supervisor" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM12 7V3m-1 0h2M8 12v2m8-2v2M9 17h6M2 11v5m20-5v5"/></svg>数字主管</button>
   <button class="tab" data-view="voc" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 13h6"/></svg>客户之声</button>
   <a href="/board" class="nav-link" data-permission="board"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3zM12 17v4m-5 0h10M7 13l4-4 3 2 3-4"/></svg>双项目看板</a>
-  <span class="nav-caption">管理</span>
+  <span class="nav-caption">系统管理</span>
   <button class="tab" data-view="kb" data-permission="monitor.all"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>知识库</button>
   <a href="/qc-rules" class="nav-link" data-permission="qa.review"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3M11 4h4v4h-4zM6 10h4v4H6zm7 6h4v4h-4z"/></svg>质检标准</a>
   <button class="tab" data-view="accounts" data-permission="accounts.manage"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a4.5 4.5 0 110-9 4.5 4.5 0 010 9zM1 21v-1a7 6 0 0114 0v1m0-17a4 4 0 010 8m2 2q5 1 5 7"/></svg>账号管理</button>
@@ -43,7 +45,7 @@
 <main class="view cockpit" id="view-overview" hidden>
   <div class="race">
     <div class="bar">
-      <span>☰　　 工作台　 /　 <b>数据总览</b></span>
+      <span>工作空间　 /　 <b>数据总览</b></span>
       <select aria-label="项目筛选" id="dashProject"><option value="">项目筛选</option></select>
       <select aria-label="平台" id="dashPlatform"><option value="">全部平台</option><option value="qiyu">七鱼</option><option value="udesk">UDesk</option></select>
       <label class="dash-date">
@@ -55,7 +57,7 @@
       </button>
       <button id="dashUser" title="修改密码"></button>
     </div>
-    <div class="hero-copy"><small>OPERATIONS　 /　01</small><h1>数据总览</h1><span id="raceSubtitle">超能下蛋鸭　 /　 一路狂飙</span></div>
+    <div class="hero-copy"><small>BOBO　 /　 OPERATIONS</small><h1>数据总览</h1><span id="raceSubtitle">超能下蛋鸭　 /　 一路狂飙</span></div>
   </div>
   <div class="dash-grid">
     <div id="dashError" role="status" hidden></div>
@@ -80,7 +82,7 @@
   <div class="voc-wrap">
     <section class="voc-hero">
       <div class="voc-hero-copy">
-        <span class="eyebrow">VOICE OF CUSTOMER</span>
+        <span class="eyebrow">分析与洞察</span>
         <h1>客户之声</h1>
         <p id="voc-lede">从客服记录中发现产品风险、体验问题和服务改进机会。</p>
       </div>
@@ -232,27 +234,29 @@
 </main>
 
 <main id="view-kb" class="view kb" hidden>
+  <header class="studio-head">
+    <div><span>系统管理</span><h1>知识库</h1></div>
+    <button class="primary" id="btn-kb-new">＋ 新增知识</button>
+  </header>
   <div class="kb-main">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>知识库</h2>
-          <p class="muted">来源片段先入库，经过确认并设为对外后才进入自动检索与回复。</p>
-        </div>
-        <div class="kb-actions">
+    <aside class="kb-catalog"><h2>内容筛选</h2>
+          <label for="kb-project">所属项目</label>
           <select id="kb-project"></select>
-          <input id="kb-search" type="search" placeholder="搜索问题、答案、来源">
+
+          <label for="kb-kind">内容类型</label>
           <select id="kb-kind">
             <option value="">全部内容</option>
             <option value="entry">知识条目</option>
             <option value="source">来源片段</option>
           </select>
+          <label for="kb-scope">知识层级</label>
           <select id="kb-scope">
             <option value="">全部层级</option>
             <option value="l2">L2 项目</option>
             <option value="l1">L1 行业</option>
             <option value="l0">L0 通用</option>
           </select>
+          <label for="kb-status">审核状态</label>
           <select id="kb-status">
             <option value="">全部状态</option>
             <option value="confirmed">已确认</option>
@@ -260,11 +264,21 @@
             <option value="draft">草稿</option>
             <option value="archived">已归档</option>
           </select>
-          <button class="primary" id="btn-kb-new">新增知识</button>
+
+    </aside>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>知识条目</h2>
+          <p class="muted">已确认且可对外使用的条目才会参与自动检索与回复。</p>
+        </div>
+        <div class="kb-actions">
+          <input id="kb-search" aria-label="搜索知识" type="search" placeholder="搜索问题、答案、来源">
         </div>
       </div>
       <div class="kb-summary" id="kb-summary"></div>
       <form class="kb-form" id="kb-form" hidden>
+        <h2>新增知识条目</h2>
         <div class="kb-form-row">
           <select id="kb-form-scope">
             <option value="l2">L2 项目知识</option>
@@ -357,13 +371,22 @@
 </main>
 
 <main id="view-monitor" class="view monitor" hidden>
-  <div class="monitor-toolbar">
+  <header class="studio-head">
+    <div><span>工作空间</span><h1>实时质检</h1></div>
     <div class="monitor-mode-tabs">
       <button type="button" class="mode-tab active" data-monitor-mode="sent">已发送质检</button>
-      <button type="button" class="mode-tab" data-monitor-mode="draft">草稿质检 · 发送前提醒</button>
+      <button type="button" class="mode-tab" data-monitor-mode="draft">草稿质检</button>
     </div>
+  </header>
+  <details class="monitor-toolbar"><summary>统计口径与推送说明</summary>
+
     <span class="monitor-mode-hint" id="monitor-mode-hint"></span>
-  </div>
+      <div class="monitor-note" id="monitor-main-note">这里只记录客服已发送消息触发的质检问题，用于教练与复盘。完整客户会话不会写入监控记录。</div>
+      <div class="monitor-note" id="feishu-report-status">
+        飞书定时总结：每小时整点发送质检小时报，每天 09:00 发送前一日质检日报。
+      </div>
+      <div class="kb-summary" id="monitor-summary"></div>
+  </details>
 
   <div class="qa-kpis" id="monitor-kpis"></div>
   <div class="monitor-grid">
@@ -374,20 +397,20 @@
           <p class="muted" id="monitor-list-sub">实时记录客服已发送消息中的错别字、术语错写和其他风险点。</p>
         </div>
         <div class="monitor-filters">
-          <select id="monitor-days">
+          <select id="monitor-days" aria-label="统计时间">
             <option value="1">今天</option>
             <option value="7" selected>近 7 天</option>
             <option value="30">近 30 天</option>
             <option value="90">近 90 天</option>
           </select>
           <select id="monitor-project" aria-label="监控项目"><option value="">全部项目</option></select>
-          <select id="monitor-agent"><option value="">全部坐席</option></select>
-          <select id="monitor-platform">
+          <select id="monitor-agent" aria-label="客服坐席"><option value="">全部坐席</option></select>
+          <select id="monitor-platform" aria-label="客服平台">
             <option value="">全部平台</option>
             <option value="udesk">UD</option>
             <option value="qiyu">七鱼</option>
           </select>
-          <select id="monitor-level">
+          <select id="monitor-level" aria-label="风险等级">
             <option value="">全部等级</option>
             <option value="A">A 类</option>
             <option value="B">B 类</option>
@@ -396,17 +419,16 @@
           <button class="primary" id="btn-refresh-monitor">刷新</button>
         </div>
       </div>
-      <div class="monitor-note" id="monitor-main-note">这里只记录客服已发送消息触发的质检问题，用于教练与复盘。完整客户会话不会写入监控记录。</div>
-      <div class="monitor-note" id="feishu-report-status">
-        飞书定时总结：每小时整点发送质检小时报，每天 09:00 发送前一日质检日报。
-      </div>
-      <div class="kb-summary" id="monitor-summary"></div>
-      <div class="monitor-event-list" id="monitor-events">
+      <div class="event-reader">
+        <div id="eventIndex" aria-label="质检记录"></div>
+        <div class="monitor-event-list" id="monitor-events" aria-label="消息与命中问题">
         <div class="empty">正在加载实时监控数据</div>
+        </div>
       </div>
     </section>
 
     <div class="monitor-side">
+      <section class="panel" id="serviceMetrics" hidden></section>
       <section class="panel">
         <div class="panel-head">
           <div>
@@ -434,10 +456,14 @@
 </main>
 
 <main id="view-myqa" class="view insights" hidden>
+  <header class="studio-head">
+    <div><span>工作空间</span><h1>我的质检</h1></div>
+
+  </header>
   <section class="panel">
     <div class="panel-head">
       <div>
-        <h2>我的质检结果</h2>
+        <h2>近 30 天记录</h2>
         <p class="muted">这里只展示质检员已确认的 A/B/C 正式结果和申诉进度；AI 初筛与误报不会作为处罚展示。</p>
       </div>
       <button class="primary" id="btn-refresh-myqa">刷新</button>
@@ -448,31 +474,36 @@
 </main>
 
 <main id="view-reception" class="view reception" hidden>
+  <header class="studio-head">
+    <div><span>分析与洞察</span><h1>接待分析</h1></div>
+    <button id="focusAgents" class="ghost" aria-pressed="false" data-permission="board">聚焦人员看板</button>
+  </header>
   <section class="panel reception-filter">
     <div class="panel-head">
       <div>
-        <h2>每日接待类型分析</h2>
-        <p class="muted">读取七鱼「咨询分类」与 UDesk「业务收集分类 / 咨询分类」导出，统计每天各类型会话的接待量与占比。</p>
+        <h2>统计范围</h2>
+        <p class="muted">按七鱼与 UDesk 的咨询分类统计会话量和占比。</p>
       </div>
       <div class="monitor-filters reception-filters">
         <label class="reception-field">开始日期<input id="reception-start" type="date"></label>
         <label class="reception-field">结束日期<input id="reception-end" type="date"></label>
-        <select id="reception-platform">
+        <select id="reception-platform" aria-label="接待平台">
           <option value="all">全部平台</option>
           <option value="qiyu">七鱼</option>
           <option value="udesk">UD</option>
         </select>
-        <select id="reception-project"><option value="all">全部项目</option></select>
-        <select id="reception-hour"><option value="">全部小时</option></select>
+        <select id="reception-project" aria-label="接待项目"><option value="all">全部项目</option></select>
+        <select id="reception-hour" aria-label="接待时段"><option value="">全部小时</option></select>
         <label class="reception-check"><input id="reception-valid-only" type="checkbox">仅有效会话</label>
         <button class="primary" id="btn-refresh-reception" type="button">刷新</button>
       </div>
     </div>
+    <details class="sync-info"><summary>数据来源与同步</summary>
     <div class="reception-note" id="reception-note">正在读取接待数据…</div>
     <div class="reception-sync-bar">
       <span id="reception-sync-status">正在读取每小时同步状态…</span>
       <button class="ghost" id="btn-reception-sync" type="button">立即同步</button>
-    </div>
+    </div></details>
   </section>
 
   <div class="qa-kpis" id="reception-kpis"></div>
@@ -522,6 +553,10 @@
 </main>
 
 <main id="view-supervisor" class="view supervisor" hidden>
+  <header class="studio-head">
+    <div><span>分析与洞察</span><h1>数字主管</h1></div>
+
+  </header>
   <div class="supervisor-grid">
     <section class="panel">
       <div class="panel-head"><h2>团队质检简报 · 近 7 天</h2><button class="ghost" id="saveBrief">下载简报</button></div>
@@ -530,7 +565,7 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>AI 数字主管</h2>
+          <h2>飞书服务状态</h2>
           <p class="muted">在飞书群里 @它就能工作；这里显示它的运行状态，并可配置它的人设和服务时段。</p>
         </div>
       </div>
@@ -564,7 +599,7 @@
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>试一句</h2>
+          <h2>模拟对话</h2>
           <p class="muted">用当前人设 + 系统数据让数字主管现场回复一句，检查它的回答效果。</p>
         </div>
       </div>
@@ -581,18 +616,25 @@
 </main>
 
 <main id="view-insights" class="view insights" hidden>
-  <div class="qa-kpis" id="qa-kpis"></div>
+  <header class="studio-head">
+    <div><span>工作空间</span><h1>复核与整改</h1></div>
+    <div class="section-switch">
+      <button aria-pressed="true" data-review-view="queue">人工复核</button>
+      <button aria-pressed="false" data-review-view="cases">整改与回访</button>
+    </div>
+  </header>
+
   <section class="panel quality-review-panel">
     <div class="panel-head">
       <div>
-        <h2>实时质检复核队列</h2>
-        <p class="muted">AI 线索必须由质检员确认后才会进入正式结果；误报直接驳回，员工可对正式结果发起申诉。</p>
+        <h2>复核队列</h2>
+        <p class="muted">人工确认后才计入正式结果，员工可对结果发起申诉。</p>
       </div>
       <div class="monitor-filters">
         <input id="reviewAgent" aria-label="坐席姓名" placeholder="坐席姓名（精确）" size="12">
         <select id="reviewDays" aria-label="复核周期"><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option></select>
         <select id="reviewProject" aria-label="复核项目"><option value="">全部项目</option><option>超能下蛋鸭</option><option>一路狂飙</option></select>
-        <select id="quality-review-status">
+        <select id="quality-review-status" aria-label="复核状态">
           <option value="actionable" selected>待处理</option>
           <option value="pending">仅待复核</option>
           <option value="appealed">仅申诉</option>
@@ -602,21 +644,24 @@
           <option value="appeal_rejected">维持原判</option>
           <option value="">全部记录</option>
         </select>
-        <select id="quality-review-level">
+        <select id="quality-review-level" aria-label="复核等级">
           <option value="">全部等级</option>
           <option value="A">A 类</option>
           <option value="B">B 类</option>
           <option value="C">C 类</option>
         </select>
-        <span class="muted" id="quality-review-summary"></span>
+
       </div>
     </div>
+    <div id="quality-review-summary" class="summary-strip"></div>
     <div class="review-desk">
       <div id="reviewQueue" aria-label="本页线索"></div>
       <div class="insight-list" id="quality-review-list"></div>
     </div>
     <div class="pager"><button id="prevReview" class="ghost">上一页</button><span id="pageReview"></span><button id="nextReview" class="ghost">下一页</button></div>
   </section>
+  <div id="caseDesk" hidden>
+  <div class="qa-kpis" id="qa-kpis"></div>
   <div class="insights-grid">
     <section class="panel qa-cases-panel">
       <div class="panel-head">
@@ -674,6 +719,7 @@
       <div class="guard-event-list" id="guard-events"></div>
     </section>
   </div>
+  </div>
   <div class="qa-case-modal" id="qa-case-modal" hidden>
     <div class="qa-case-dialog">
       <div class="qa-case-dialog-head">
@@ -689,14 +735,21 @@
 </main>
 
 <main id="view-accounts" class="view accounts" hidden>
+  <header class="studio-head">
+    <div><span>系统管理</span><h1>账号与权限</h1></div>
+    <button class="primary" id="btn-open-account-form">＋ 新增账号</button>
+  </header>
   <div class="accounts-grid">
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>账号与访问权限</h2>
+          <h2>成员列表</h2>
           <p class="muted">管理登录账号、角色、接待平台和启用状态。初始密码只显示一次。</p>
         </div>
-        <button class="primary" id="btn-open-account-form">新增账号</button>
+        <div class="monitor-filters">
+          <input id="memberSearch" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号">
+          <select id="memberStatus" aria-label="账号状态"><option value="">全部状态</option><option value="active">启用</option><option value="inactive">停用</option></select>
+        </div>
       </div>
       <div class="kb-summary" id="accounts-summary"></div>
       <div class="account-table-wrap">
@@ -773,7 +826,7 @@
     </div>
   </form>
 </div>
-<script src="/static/overview.js?v=racing1"></script>
-<script src="/static/app.js?v=racing1"></script>
+<script src="/static/overview.js?v=studio2"></script>
+<script src="/static/app.js?v=studio2"></script>
 </body>
 </html>

@@ -589,6 +589,12 @@ async function loadMonitor() {
       .catch(() => {});
     renderMonitor(data, metrics || {});
   } catch (error) {
+    if (request !== S.monitorRequest) return;
+    $("#eventIndex").replaceChildren();
+    $("#serviceMetrics").hidden = true;
+    for (const id of ["monitor-kpis", "monitor-trend", "monitor-breakdown", "monitor-summary"]) {
+      document.getElementById(id).replaceChildren();
+    }
     $("#monitor-events").innerHTML =
       `<div class="err">实时监控加载失败：${esc(error.message)}</div>`;
   }
@@ -641,14 +647,16 @@ function renderMonitor(data, metrics = {}) {
     <div class="qa-kpi"><span>${profile.kpiFirst}</span><b>${totals.issues || 0}</b>
       <em>${totals.events || 0} 次检查触发提醒</em></div>
     <div class="qa-kpi warn"><span>错别字 / 术语错写</span><b>${totals.typos || 0}</b>
-      <em>可由右侧面板直接修正</em></div>
+      <em>可在插件侧栏核对术语</em></div>
     <div class="qa-kpi"><span>其他错误点</span><b>${totals.other_issues || 0}</b>
       <em>安全、流程、表达与业务风险</em></div>
     <div class="qa-kpi"><span>涉及坐席</span><b>${totals.agents || 0}</b>
       <em>${totals.unknown_agents || 0} 条未识别坐席</em></div>
     <div class="qa-kpi ${levels.A ? "danger" : ""}"><span>A 类红线</span><b>${levels.A || 0}</b>
       <em>B 类 ${levels.B || 0} · C 类 ${levels.C || 0}</em></div>
-    ${extraKpis}`;
+    `;
+  $("#serviceMetrics").hidden = !extraKpis;
+  $("#serviceMetrics").innerHTML = extraKpis;
 
   $("#monitor-summary").innerHTML = `
     <span><b>${data.days}</b> 天范围</span>
@@ -657,11 +665,36 @@ function renderMonitor(data, metrics = {}) {
     <span><b>${totals.unknown_agents || 0}</b> 条坐席待识别</span>`;
 
   const events = data.recent || [];
-  $("#monitor-events").innerHTML = events.map((event) => {
+  const index = $("#eventIndex");
+  const reader = $("#monitor-events");
+  const selected = index.querySelector('[aria-current="true"]')?.dataset.id;
+  const focused = index.contains(document.activeElement);
+  const previousScroll = index.scrollTop;
+  const key = event => String(event.id || event.client_event_id || [event.received_at, event.agent, event.conversation_key].join("|"));
+  index.innerHTML = events.map((event, i) => {
+    const grade = ["A", "B", "C"].find(l => event.counts?.[l]) || event.issues?.[0]?.level || "–";
+    const lead = event.issues?.find(issue => issue.level === grade) || event.issues?.[0];
+    return `<button data-id="${esc(key(event))}" data-row="${i}">
+      <span class="severity ${esc(grade)}">${esc(grade)}</span>
+      <b>${esc(event.agent || "未识别坐席")}</b>
+      <time>${esc(monitorTime(event.received_at))}</time>
+      <small>${esc(lead?.name || event.draft_excerpt || "查看详情")}</small>
+    </button>`;
+  }).join("");
+  function selectEvent(i) {
+    Array.from(index.children).forEach((button, j) => {
+      button.setAttribute("aria-current", String(i === j));
+      button.tabIndex = i === j ? 0 : -1;
+    });
+    const event = events[i];
+    if (!event) {
+      reader.innerHTML = `<div class="empty">${esc(profile.empty)}</div>`;
+      return;
+    }
     const issues = event.issues || [];
     const counts = event.counts || {};
     const unknownAgent = !event.agent || event.agent === "未识别坐席";
-    return `
+    const detail = `
       <article class="monitor-event">
         <div class="monitor-event-head">
           <b class="${unknownAgent ? "monitor-agent-empty" : ""}">${esc(event.agent || "未识别坐席")}</b>
@@ -674,8 +707,9 @@ function renderMonitor(data, metrics = {}) {
         <div class="monitor-event-meta">
           ${esc(event.project || "未识别项目")} · ${esc(event.page_path || "")}
         </div>
+        <h3>${profile.mode === "sent" ? "发送内容" : "草稿内容"}</h3>
         <div class="monitor-draft">${esc(event.draft_excerpt || "（草稿为空）")}</div>
-        <div class="monitor-issues">${issues.map((issue) => `
+        <h3>命中问题 · ${issues.length}</h3><div class="monitor-issues">${issues.map((issue) => `
           <div class="monitor-issue ${issue.kind === "typo" ? "typo" : ""}">
             <span class="badge ${issue.level === "A" ? "escalate" : issue.level === "B" ? "suggest" : "l0"} level">${esc(issue.level)}</span>
             <div>
@@ -686,7 +720,28 @@ function renderMonitor(data, metrics = {}) {
             </div>
           </div>`).join("")}</div>
       </article>`;
-  }).join("") || `<div class="empty">${esc(profile.empty)}</div>`;
+    if (reader.renderedDetail !== detail || !reader.querySelector(".monitor-event")) {
+      reader.innerHTML = detail;
+      reader.renderedDetail = detail;
+      reader.scrollTop = 0;
+    }
+  }
+  index.onclick = e => {
+    const button = e.target.closest("button");
+    if (button) selectEvent(Number(button.dataset.row));
+  };
+  index.onkeydown = e => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === "ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling;
+    next?.click();
+    next?.focus();
+  };
+  const match = events.findIndex(e => key(e) === selected);
+  const active = Math.max(0, match);
+  selectEvent(active);
+  index.scrollTop = match < 0 ? 0 : previousScroll;
+  if (focused) index.children[active]?.focus({preventScroll:true});
 
   const maxTrend = Math.max(1, ...(data.trend || []).map((item) => item.count || 0));
   $("#monitor-trend").innerHTML = `
@@ -1158,7 +1213,7 @@ function renderVoc() {
   const summary = data.summary || {};
   const trend = data.trend || [];
   const peak = trend.slice().sort((a, b) => b.total - a.total)[0];
-  $("#voc-lede").textContent = `${data.project_name} · ${data.range.start} 至 ${data.range.end} · ${vocMetric(summary.sessions, " 个去重会话")}`;
+  $("#voc-lede").textContent = `${data.project_name} · ${data.range.start && data.range.end ? data.range.start + " 至 " + data.range.end : "暂无统计周期"} · ${vocMetric(summary.sessions, " 个去重会话")}`;
   $("#voc-range-label").textContent = `${data.range.start.replaceAll("-", ".")} — ${data.range.end.replaceAll("-", ".")}`;
   $("#voc-trend-sub").textContent = `按${vocPeriodLabel(data.grain)}观察咨询量、项目差异和异常峰值。`;
   $("#voc-actions-title").textContent = data.grain === "day"
@@ -1352,7 +1407,7 @@ function copyVocFeishu() {
     `${index + 1}. ${item.title}｜${item.owner || "待甲方确认"}｜${item.status || "待确认"}`).join("\n");
   const daily = (data.daily || []).map((item) =>
     `${item.label}｜${item.total} 会话｜下蛋鸭 ${item.egg_duck}｜狂飙 ${item.speed_rush}｜负向 ${item.negative}｜报警 ${item.alarms}`).join("\n");
-  const text = `【客户之声｜${data.project_name}｜${vocPeriodLabel(data.grain)}度】\n统计周期：${data.range.start} 至 ${data.range.end}\n去重会话：${summary.sessions}（七鱼 ${summary.qiyu} / UDesk ${summary.udesk}）\n负向情绪：${summary.negative_rate}%｜报警会话：${summary.alarm_rate}%\n\n【每日明细】\n${daily || "暂无"}\n\n【重点问题】\n${issues || "暂无"}\n\n【待拍板事项】\n${actions || "暂无"}\n\n口径：全量索引与分类统计，重点问题正文核验；根因待甲方后台确认。`;
+  const text = `【客户之声｜${data.project_name}｜${vocPeriodLabel(data.grain)}度】\n统计周期：${data.range.start && data.range.end ? data.range.start + " 至 " + data.range.end : "暂无统计周期"}\n去重会话：${summary.sessions}（七鱼 ${summary.qiyu} / UDesk ${summary.udesk}）\n负向情绪：${summary.negative_rate}%｜报警会话：${summary.alarm_rate}%\n\n【每日明细】\n${daily || "暂无"}\n\n【重点问题】\n${issues || "暂无"}\n\n【待拍板事项】\n${actions || "暂无"}\n\n口径：全量索引与分类统计，重点问题正文核验；根因待甲方后台确认。`;
   navigator.clipboard.writeText(text).then(
     () => toast("飞书摘要已复制"),
     () => toast("复制失败，请检查浏览器剪贴板权限"),
@@ -1567,8 +1622,10 @@ function renderQualityReview() {
   const data = S.qualityReview || {};
   const counts = data.summary?.counts || {};
   const items = data.items || [];
-  $("#quality-review-summary").textContent =
-    `待复核 ${counts.pending || 0} · 已确认 ${counts.confirmed || 0} · 待申诉处理 ${counts.appealed || 0} · 误报 ${counts.dismissed || 0}`;
+  $("#quality-review-summary").innerHTML = [
+    ["待复核", counts.pending], ["已确认", counts.confirmed],
+    ["申诉待处理", counts.appealed], ["误报", counts.dismissed],
+  ].map(([label, count]) => `<span>${label} <b>${Number(count || 0)}</b></span>`).join("");
   const total = data.filtered_total || 0;
   $("#prevReview").disabled = !S.reviewOffset;
   $("#nextReview").disabled = S.reviewOffset + items.length >= total;
@@ -1592,7 +1649,7 @@ function renderQualityReview() {
           <span class="qa-state">${esc(QUALITY_STATUS[item.status] || item.status)}</span>
           <span class="muted">${esc(item.agent || "未识别坐席")} · ${esc(monitorTime(item.received_at))}</span>
         </div>
-        <div class="kv"><span class="k">发送内容</span><span>${esc(item.message_excerpt || "-")}</span></div>
+        <div class="kv source-message"><span class="k">发送内容</span><span>${esc(item.message_excerpt || "-")}</span></div>
         <div class="kv"><span class="k">AI 线索</span><span>${esc(item.issue_message || "-")}</span></div>
         ${item.evidence ? `<div class="kv"><span class="k">命中证据</span><span>${esc(item.evidence)}${item.replacement ? ` → ${esc(item.replacement)}` : ""}</span></div>` : ""}
         ${item.needs_identity ? `<p class="muted">客服身份未识别：只能驳回，需恢复身份识别后才能确认定责。</p>` : ""}
@@ -1603,7 +1660,7 @@ function renderQualityReview() {
         </div><div class="review-decision">
         <b>${item.final_level ? "正式定级 · " + esc(item.final_level) + " 类" : "人工复核"}</b>
         <p class="muted">${esc(item.status_label)} · ${item.deduction || 0} 分扣分</p>
-        ${canDecide || canAppeal ? `<input class="review-note" maxlength="600" aria-label="处理意见" placeholder="${canAppeal ? "请填写申诉处理依据" : "填写复核意见或误报原因"}">` : ""}
+        ${canDecide || canAppeal ? `<textarea rows="4" class="review-note" maxlength="600" aria-label="处理意见" placeholder="${canAppeal ? "请填写申诉处理依据" : "填写复核意见或误报原因"}"></textarea>` : ""}
         ${canDecide ? `<div class="qa-card-actions">
           <select aria-label="最终定级" class="final-grade">${["A","B","C"].map(level => `<option value="${level}" ${level === item.ai_level ? "selected" : ""}>${level} 类</option>`).join("")}</select>
           <button class="primary quality-confirm" data-key="${esc(item.finding_key)}" data-level="${esc(item.ai_level)}" ${item.needs_identity ? "disabled" : ""}>确认定级</button>
@@ -1710,7 +1767,7 @@ function renderMyQa() {
         <span class="qa-state">${esc(QUALITY_STATUS[item.status] || item.status)}</span>
         <span class="muted">${esc(monitorTime(item.received_at))} · 扣 ${item.deduction || 0} 分</span>
       </div>
-      <div class="kv"><span class="k">发送内容</span><span>${esc(item.message_excerpt || "-")}</span></div>
+      <div class="kv source-message"><span class="k">发送内容</span><span>${esc(item.message_excerpt || "-")}</span></div>
       <div class="kv"><span class="k">判定依据</span><span>${esc(item.issue_message || "-")}</span></div>
       ${item.review_note ? `<div class="kv"><span class="k">质检说明</span><span>${esc(item.review_note)}</span></div>` : ""}
       ${item.appeal_reason ? `<div class="kv"><span class="k">我的申诉</span><span>${esc(item.appeal_reason)}</span></div>` : ""}
@@ -2109,7 +2166,7 @@ function applyAuthenticatedUser(user) {
     .join(" / ") || "未分配平台"}`;
   $("#authAvatar").textContent = (user.display_name || user.username || "用").slice(0, 1);
   document.body.dataset.role = user.role;
-  $$(".tabs [data-permission], .tab[data-permission-any]").forEach((tab) => {
+  $$("[data-permission], .tab[data-permission-any]").forEach((tab) => {
     tab.hidden = !tabAllowed(tab);
   });
 }
@@ -2221,7 +2278,13 @@ function renderAccounts() {
     <span><b>${active}</b> 个启用</span>
     <span><b>${admins}</b> 个管理员</span>
     <span><b>${S.accounts.filter((user) => user.must_change_password).length}</b> 个待首次改密</span>`;
-  $("#accounts-body").innerHTML = S.accounts.map((user) => `
+  const query = $("#memberSearch").value.trim().toLowerCase();
+  const status = $("#memberStatus").value;
+  const visible = S.accounts.filter(user => {
+    const match = [user.display_name, user.username].some(name => String(name).toLowerCase().includes(query));
+    return match && (!status || (status === "active") === (user.status === "active"));
+  });
+  $("#accounts-body").innerHTML = visible.map((user) => `
     <tr>
       <td>
         <div class="account-person">
@@ -2239,7 +2302,7 @@ function renderAccounts() {
         <button class="ghost account-edit" data-id="${user.id}" type="button">编辑</button>
         <button class="ghost account-reset" data-id="${user.id}" type="button">重置密码</button>
       </div></td>
-    </tr>`).join("") || `<tr><td colspan="7" class="empty">还没有员工账号</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="7" class="empty">没有符合条件的账号</td></tr>`;
   $$(".account-edit").forEach((button) => {
     button.onclick = () => {
       const user = S.accounts.find((item) => item.id === Number(button.dataset.id));
@@ -2373,6 +2436,7 @@ function switchView(v) {
     if (can("qa.review")) loadTeamBrief();
   }
   if (v === "insights") {
+    $('[data-review-view="queue"]').click();
     initInsightsProjects();
     loadInsights();
   }
@@ -2392,6 +2456,20 @@ function switchView(v) {
 
 function boot() {
   bindOverview();
+  $("#memberSearch").oninput = renderAccounts;
+  $("#memberStatus").onchange = renderAccounts;
+  $("#focusAgents").onclick = e => {
+    const focus = $("#view-reception").classList.toggle("agents-only");
+    e.currentTarget.setAttribute("aria-pressed", String(focus));
+    e.currentTarget.textContent = focus ? "查看全部分析" : "聚焦人员看板";
+  };
+  $$("[data-review-view]").forEach(button => {
+    button.onclick = () => {
+      $$("[data-review-view]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      $("#caseDesk").hidden = button.dataset.reviewView !== "cases";
+      $(".quality-review-panel").hidden = !$("#caseDesk").hidden;
+    };
+  });
   $$(".tab").forEach((t) => t.onclick = () => switchView(t.dataset.view));
   $("#authUser").onclick = () => openPasswordModal(false);
   $("#logoutButton").onclick = (event) => {
@@ -2514,7 +2592,7 @@ function boot() {
       S.qaCase = null;
     }
   };
-  $("#btn-kb-new").onclick = () => { $("#kb-form").hidden = !$("#kb-form").hidden; };
+  $("#btn-kb-new").onclick = () => { $("#kb-form").hidden = !$("#kb-form").hidden; if (!$("#kb-form").hidden) $("#kb-form-q").focus(); };
   $("#btn-kb-cancel").onclick = () => { $("#kb-form").hidden = true; };
   $("#kb-form").onsubmit = saveKbEntry;
   $("#kb-project").onchange = () => { S.kbProject = $("#kb-project").value; loadKb(); };

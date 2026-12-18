@@ -198,9 +198,6 @@ function loadScenario(id) {
   window.QA_ASSISTANT.setPreviousReplies(scenario.previousReplies);
   window.QA_ASSISTANT.setReported(scenario.reported);
   window.QA_ASSISTANT.setEditorText(scenario.reply, true, "#reply");
-  window.setTimeout(() => {
-    window.QA_ASSISTANT?.setModelGuidance(scenario.analysis || null);
-  }, 450);
 }
 
 function updateResultUI(result) {
@@ -317,10 +314,6 @@ ui.customerMessage.addEventListener("input", () => {
   window.QA_ASSISTANT?.setMessages(
     text ? [{ role: "customer", text }] : [],
   );
-});
-
-ui.reply.addEventListener("input", () => {
-  window.QA_ASSISTANT?.analyze();
 });
 
 ui.recheck.addEventListener("click", () => {
