@@ -49,7 +49,7 @@ from bpo.voc_reports import CustomerVoiceReportScheduler  # noqa: E402
 WEB_DIR = os.path.join(HERE, "web")
 BOARD_PATH = os.path.join(config.OUT_DIR, "看板.html")
 EXTENSION_DOWNLOAD = os.path.join(
-    HERE, "downloads", "boke-ai-copilot-extension-v0.9.0.zip"
+    HERE, "downloads", "boke-ai-copilot-extension-v0.9.1.zip"
 )
 EXTENSION_FILENAME = os.path.basename(EXTENSION_DOWNLOAD)
 EXTENSION_VERSION = EXTENSION_FILENAME.replace(

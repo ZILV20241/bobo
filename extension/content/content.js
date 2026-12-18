@@ -1136,6 +1136,49 @@
     );
   }
 
+  function resolveQiyuConversationRoot() {
+    const visible = (node) => {
+      if (!node || !node.isConnected) return false;
+      const rect = node.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+    const inOverlay = (node) =>
+      Boolean(
+        node.closest(
+          ".drawer, .ant-drawer, .ant-modal, [role='dialog'], " +
+            "[class*='HistoryDrawer'], [class*='history-drawer'], " +
+            "[class*='session-history']",
+        ),
+      );
+    let messages = [...document.querySelectorAll(".m-ct-message")].filter(
+      (node) => visible(node) && !inOverlay(node),
+    );
+    if (!messages.length) {
+      messages = [...document.querySelectorAll(".msg")].filter(
+        (node) => visible(node) && !inOverlay(node),
+      );
+    }
+    if (!messages.length) {
+      return null;
+    }
+    const first = messages[0];
+    let root = first.parentElement || first;
+    while (
+      root &&
+      root !== document.documentElement &&
+      !messages.every((node) => root.contains(node))
+    ) {
+      root = root.parentElement;
+    }
+    if (!root || root === document.documentElement) {
+      return document.body;
+    }
+    if (root.matches?.(".m-ct-message, .msg")) {
+      root = root.parentElement || document.body;
+    }
+    return root;
+  }
+
   function detectConversationIdentity(root) {
     if (!(root instanceof Element)) {
       return "";
@@ -1279,7 +1322,9 @@
       }
       let root =
         findConversationRoot(selectors.conversation) || document;
-      if (selectors.conversation) {
+      if (state.site?.platform === "qiyu") {
+        root = resolveQiyuConversationRoot() || document;
+      } else if (selectors.conversation) {
         const candidates = [...document.querySelectorAll(selectors.conversation)]
           .filter((node) => {
             const rect = node.getBoundingClientRect();
@@ -1602,7 +1647,12 @@
   function observeConversationContext(rootOverride = null) {
     const selectors = state.site?.selectors;
     const root =
-      rootOverride || findConversationRoot(selectors?.conversation) || document.body;
+      rootOverride ||
+      (state.site?.platform === "qiyu"
+        ? resolveQiyuConversationRoot()
+        : null) ||
+      findConversationRoot(selectors?.conversation) ||
+      document.body;
     if (!root) {
       return;
     }
