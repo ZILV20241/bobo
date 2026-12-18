@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>人员接待看板</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --brand: #2563eb;
+      --good: #059669;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+    header.hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    header.hero h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+    header.hero .sub { color: var(--muted); margin-top: 4px; }
+    .controls {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      margin: 18px 0; padding: 12px 14px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 12px;
+    }
+    .controls label { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .controls input, .controls select {
+      font: inherit; color: var(--ink); padding: 6px 8px;
+      border: 1px solid var(--line); border-radius: 8px; background: #fff;
+    }
+    button {
+      font: inherit; color: #fff; background: var(--brand); border: 0;
+      padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    }
+    button.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .note { color: var(--muted); font-size: 12px; margin-left: auto; max-width: 360px; text-align: right; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; }
+    .kpi .value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .kpi .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .panels.single { grid-template-columns: 1fr; }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    }
+    .panel-head h2 { margin: 0; font-size: 16px; }
+    .panel-head .summary { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; background: #fafbfc; position: sticky; top: 0; }
+    tbody tr:hover { background: #f8fafc; }
+    td.num, th.num { text-align: right; }
+    td.agent { font-weight: 600; }
+    .rank { color: var(--muted); }
+    .sat-bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--good); vertical-align: middle; }
+    .sat-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .empty { padding: 22px; color: var(--muted); text-align: center; }
+    .warn {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: #fffbeb; border: 1px solid #fde68a; color: var(--warn); font-size: 13px;
+    }
+    .footer { margin-top: 16px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .panels { grid-template-columns: 1fr; }
+      .note { margin-left: 0; text-align: left; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <h1>人员接待看板</h1>
+        <div class="sub">超能下蛋鸭 · 一路狂飙 ｜ 接待量 / 首响 / 均响 / 绝对满意度</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <label>开始日期
+        <input type="date" id="start">
+      </label>
+      <label>结束日期
+        <input type="date" id="end">
+      </label>
+      <label>业务范围
+        <select id="scope">
+          <option value="all">双业务合计</option>
+          <option value="超能下蛋鸭">超能下蛋鸭</option>
+          <option value="一路狂飙">一路狂飙</option>
+        </select>
+      </label>
+      <button id="refresh" type="button">刷新</button>
+      <span class="note" id="meta"></span>
+    </div>
+
+    <section class="kpi-grid" id="kpis"></section>
+    <div id="warn"></div>
+    <section class="panels" id="panels"></section>
+    <div class="footer" id="footer"></div>
+  </div>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+
+    function fmtSeconds(value) {
+      if (value == null) return "—";
+      const sec = Math.max(0, Number(value));
+      if (sec < 60) return `${Math.round(sec)}秒`;
+      const m = Math.floor(sec / 60);
+      const s = Math.round(sec % 60);
+      return `${m}分${String(s).padStart(2, "0")}秒`;
+    }
+    function fmtPct(value) {
+      if (value == null) return "—";
+      return `${Number(value).toFixed(1)}%`;
+    }
+    function esc(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function kpi(label, value, hint) {
+      return `<div class="kpi"><div class="label">${label}</div>
+        <div class="value">${value}</div>
+        ${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+    }
+
+    function agentTable(agents) {
+      if (!agents.length) return `<div class="empty">该业务本时段暂无人员接待数据</div>`;
+      const rows = agents.map((item, index) => {
+        const width = item.absolute_satisfaction == null ? 0
+          : Math.max(2, Math.min(100, Number(item.absolute_satisfaction)));
+        return `<tr>
+          <td class="rank">${index + 1}</td>
+          <td class="agent">${esc(item.agent || "未识别")}</td>
+          <td class="num">${item.receptions}</td>
+          <td class="num">${fmtSeconds(item.first_response_avg_sec)}</td>
+          <td class="num">${fmtSeconds(item.avg_response_avg_sec)}</td>
+          <td class="num">${item.satisfied} / ${item.rated}</td>
+          <td class="num"><span class="sat-wrap">
+            <span class="sat-bar" style="width:${width}px"></span>${fmtPct(item.absolute_satisfaction)}
+          </span></td>
+        </tr>`;
+      }).join("");
+      return `<table>
+        <thead><tr>
+          <th>#</th><th>人员</th><th class="num">接待量</th>
+          <th class="num">首响</th><th class="num">均响</th>
+          <th class="num">满意/评价</th><th class="num">绝对满意度</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function panelHtml(project) {
+      const s = project.stats || {};
+      const plat = (project.platforms || []).map((p) =>
+        `${p.platform === "qiyu" ? "七鱼" : p.platform === "udesk" ? "UD" : p.platform} ${p.count}`).join(" · ");
+      return `<article class="panel">
+        <div class="panel-head">
+          <h2>${esc(project.name)}</h2>
+          <span class="summary">接待 ${s.receptions} ｜ 首响 ${fmtSeconds(s.first_response_avg_sec)}
+            ｜ 均响 ${fmtSeconds(s.avg_response_avg_sec)} ｜ ${plat || "无平台数据"}</span>
+        </div>
+        ${agentTable(project.agents || [])}
+      </article>`;
+    }
+
+    function render(data) {
+      const scope = $("#scope").value;
+      const projects = scope === "all" ? (data.by_project || [])
+        : (data.by_project || []).filter((p) => p.name === scope);
+      const totals = scope === "all" ? (data.totals || {})
+        : ((data.by_project || []).find((p) => p.name === scope) || {}).stats || {};
+
+      $("#kpis").innerHTML = [
+        kpi("接待量", totals.receptions ?? 0,
+          `首响样本 ${totals.first_response_samples ?? 0} ｜ 均响样本 ${totals.avg_response_samples ?? 0}`),
+        kpi("首响", fmtSeconds(totals.first_response_avg_sec), "有效会话首次回复耗时均值"),
+        kpi("均响", fmtSeconds(totals.avg_response_avg_sec), "有效会话平均回复耗时均值"),
+        kpi("绝对满意度", fmtPct(totals.absolute_satisfaction),
+          `满意 ${totals.satisfied ?? 0} / 接待 ${totals.receptions ?? 0}`),
+      ].join("");
+
+      $("#panels").className = projects.length === 1 ? "panels single" : "panels";
+      $("#panels").innerHTML = projects.map(panelHtml).join("");
+
+      const range = data.range || {};
+      $("#meta").textContent = `统计 ${range.start || "—"} ~ ${range.end || "—"}`;
+
+      let warn = "";
+      if (data.udesk_satisfaction_coverage === "missing") {
+        warn = "UD 业务本时段的满意度字段在精简导出中缺失，绝对满意度目前只能统计到七鱼侧；UD 侧满意数按 0 计，需补拉 UD 导出的「满意度-服务评价」列。";
+      } else if (data.udesk_satisfaction_coverage === "partial") {
+        warn = "UD 业务只有部分日期包含满意度字段，绝对满意度中 UD 侧可能偏低。";
+      }
+      $("#warn").innerHTML = warn ? `<div class="warn">⚠ ${warn}</div>` : "";
+      $("#footer").innerHTML = (data.methodology || "") +
+        " 数据源：" + (data.sources || []).slice(-6).map(esc).join("、") + "。";
+    }
+
+    async function load() {
+      const params = new URLSearchParams();
+      const start = $("#start").value;
+      const end = $("#end").value;
+      if (start) params.set("start", start);
+      if (end) params.set("end", end);
+      const qs = params.toString();
+      try {
+        const res = await fetch(`/api/reception/board${qs ? "?" + qs : ""}`, {
+          headers: { "Accept": "application/json" },
+        });
+        if (res.status === 401) {
+          location.href = "/login?next=" + encodeURIComponent(location.pathname);
+          return;
+        }
+        if (res.status === 403) {
+          $("#warn").innerHTML = `<div class="warn">当前账号没有查看该看板的权限。</div>`;
+          return;
+        }
+        const data = await res.json();
+        if (!data || data.ok !== true) {
+          $("#warn").innerHTML = `<div class="warn">加载失败：${esc((data && data.error) || "未知错误")}</div>`;
+          return;
+        }
+        if (!start && !end) {
+          $("#start").value = data.range?.start || "";
+          $("#end").value = data.range?.end || "";
+        }
+        render(data);
+      } catch (error) {
+        $("#warn").innerHTML = `<div class="warn">加载失败：${esc(error.message)}</div>`;
+      }
+    }
+
+    $("#refresh").onclick = load;
+    $("#scope").onchange = () => load();
+    load();
+  </script>
+</body>
+</html>

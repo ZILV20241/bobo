@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客服质检中台 · 纯质检与接待分析</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css?v=20261211e">
+<link rel="stylesheet" href="/static/egg-skin.css?v=20261218">
+<link rel="stylesheet" href="/static/voc.css?v=20261212">
+</head>
+<body>
+<header class="top sidebar">
+  <div class="brand">
+    <div class="logo">BPO</div>
+    <div>
+      <div class="title">客服中台</div>
+      <div class="sub">质检监控 · 接待类型分析</div>
+    </div>
+  </div>
+  <a class="download-plugin" href="/qc-rules">质检标准配置</a>
+  <a class="download-plugin" href="/download/extension" download title="下载插件安装包 zip">下载插件包</a>
+</header>
+
+<nav class="tabs sidebar">
+  <button class="tab active" data-view="monitor" data-permission="monitor.all">实时质检</button>
+  <button class="tab" data-view="myqa" data-permission="monitor.self">我的质检</button>
+  <button class="tab" data-view="reception">接待分析</button>
+  <button class="tab" data-view="supervisor" data-permission="monitor.all">数字主管</button>
+  <button class="tab" data-view="insights" data-permission="qa.review">质检整改</button>
+  <button class="tab" data-view="accounts" data-permission="accounts.manage">账号管理</button>
+  <div class="spacer"></div>
+  <div id="authUser" class="auth-user" title="点击修改密码" hidden>
+    <div id="authAvatar" class="auth-avatar">管</div>
+    <div class="auth-copy">
+      <strong id="authName">当前用户</strong>
+      <span id="authRole">加载中</span>
+    </div>
+    <button id="logoutButton" class="logout-button" type="button" title="退出登录">退出</button>
+  </div>
+</nav>
+
+<main id="view-voc" class="view voc" hidden>
+  <div class="voc-wrap">
+    <section class="voc-hero">
+      <div class="voc-hero-copy">
+        <span class="eyebrow">VOICE OF CUSTOMER</span>
+        <h1>客户之声</h1>
+        <p id="voc-lede">从客服记录中发现产品风险、体验问题和服务改进机会。</p>
+      </div>
+      <div class="voc-controls">
+        <label>项目
+          <select id="voc-project">
+            <option value="all">双项目</option>
+            <option value="egg_duck">超能下蛋鸭</option>
+            <option value="speed_rush">一路狂飙</option>
+          </select>
+        </label>
+        <label>起始日期<input id="voc-start" type="date"></label>
+        <label>结束日期<input id="voc-end" type="date"></label>
+        <div class="voc-segmented" id="voc-grain">
+          <button type="button" class="active" data-grain="day">日</button>
+          <button type="button" data-grain="week">周</button>
+          <button type="button" data-grain="month">月</button>
+        </div>
+        <div class="voc-segmented" id="voc-audience" hidden>
+          <button type="button" class="active" data-audience="client">甲方视图</button>
+          <button type="button" data-audience="internal">内部视图</button>
+        </div>
+        <button class="ghost" id="btn-voc-refresh" type="button">刷新</button>
+        <button class="ghost" id="btn-voc-copy" type="button">复制飞书摘要</button>
+        <a class="voc-export" id="voc-export" href="/api/voc/export">导出 CSV</a>
+        <a class="voc-export" id="voc-export-daily" href="/api/voc/export?grain=day">导出日报</a>
+      </div>
+    </section>
+
+    <div id="voc-alert"></div>
+    <div id="voc-kpis" class="voc-kpis"></div>
+
+    <div class="voc-main-grid">
+      <section class="panel voc-panel">
+        <div class="panel-head">
+          <div>
+            <h2>会话趋势</h2>
+            <p class="muted" id="voc-trend-sub">按日观察咨询量、项目差异和异常峰值。</p>
+          </div>
+          <span class="voc-rangepill" id="voc-range-label"></span>
+        </div>
+        <div id="voc-trend" class="voc-trend"></div>
+      </section>
+      <section class="panel voc-panel">
+        <div class="panel-head">
+          <div>
+            <h2>业务状态</h2>
+            <p class="muted">把咨询量翻译为对激活、留存、付费和服务成本的影响。</p>
+          </div>
+        </div>
+        <div id="voc-projects" class="voc-projects"></div>
+      </section>
+    </div>
+
+    <section class="panel voc-panel">
+      <div class="panel-head">
+        <div>
+          <h2>每日客户之声</h2>
+          <p class="muted">无论上方选择日、周还是月，这里始终按自然日展示会话量、负向情绪和报警变化。</p>
+        </div>
+        <span class="voc-rangepill" id="voc-daily-label">日度明细</span>
+      </div>
+      <div id="voc-daily" class="voc-daily"></div>
+    </section>
+
+    <section class="panel voc-panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="voc-actions-title">本日要甲方拍板</h2>
+          <p class="muted">只保留需要确认、排期或改变产品方案的决策项。</p>
+        </div>
+      </div>
+      <div id="voc-actions" class="voc-actions"></div>
+    </section>
+
+    <section class="panel voc-panel">
+      <div class="panel-head">
+        <div>
+          <h2>问题与证据</h2>
+          <p class="muted">按“现象、影响、证据、建议动作和当前边界”组织，不把推断写成已确认事实。</p>
+        </div>
+      </div>
+      <div id="voc-issues" class="voc-issues"></div>
+    </section>
+
+    <section class="panel voc-panel" id="voc-quality-panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>数据核验与口径</h2>
+          <p class="muted">内部视图展示原始量、去重、筛选规则与文件指纹。</p>
+        </div>
+      </div>
+      <div id="voc-quality" class="voc-quality"></div>
+    </section>
+  </div>
+</main>
+
+<main id="view-work" class="view work" hidden>
+  <aside class="col list">
+    <div class="col-head">
+      <span>会话队列</span>
+      <span class="muted" id="list-count"></span>
+    </div>
+    <div class="filters" id="filters">
+      <button class="chip active" data-filter="all">全部</button>
+      <button class="chip" data-filter="open">待接</button>
+      <button class="chip" data-filter="over">超时</button>
+      <select id="filter-project" class="mini-select"><option value="">全部项目</option></select>
+    </div>
+    <div class="sessions" id="sessions"></div>
+  </aside>
+
+  <section class="col chat">
+    <div class="chat-head" id="chat-head">
+      <div class="empty">从左侧选择一个会话</div>
+    </div>
+    <div class="close-panel" id="close-panel" hidden>
+      <input id="close-category" placeholder="咨询分类，如 充值到账 / 游戏异常">
+      <textarea id="close-summary" rows="2" placeholder="服务小记：用户问题 + 处理结果"></textarea>
+      <div class="composer-actions">
+        <button class="ghost" id="btn-close-cancel">取消</button>
+        <button class="primary" id="btn-close-confirm">提交并结束会话</button>
+      </div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="composer" id="composer">
+      <div class="guard-box" id="guard-box" hidden></div>
+      <textarea id="input" rows="2" placeholder="输入消息，Enter 发送（Shift+Enter 换行）"></textarea>
+      <div class="composer-actions">
+        <button class="ghost" id="btn-customer">以客户身份发送</button>
+        <button class="ghost" id="btn-suggest">重新生成建议</button>
+        <button class="ghost" id="btn-check">发送前检查</button>
+        <button class="ghost" id="btn-satisfaction">邀评建议</button>
+        <button class="ghost" id="btn-vision">识别客户截图</button>
+        <input id="vision-file" type="file" accept="image/png,image/jpeg,image/gif,image/bmp" hidden>
+        <button class="ghost" id="btn-followup">新建回访待办</button>
+        <button class="ghost" id="btn-open-close">结束会话</button>
+        <button class="primary" id="btn-send">发送回复</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col copilot">
+    <div class="col-head"><span>AI 副驾</span><span class="muted" id="copilot-src"></span></div>
+    <div class="copilot-body" id="copilot">
+      <div class="empty">选择会话后自动生成建议</div>
+    </div>
+  </aside>
+</main>
+
+<main id="view-kb" class="view kb" hidden>
+  <div class="kb-main">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>知识库</h2>
+          <p class="muted">来源片段先入库，经过确认并设为对外后才进入自动检索与回复。</p>
+        </div>
+        <div class="kb-actions">
+          <select id="kb-project"></select>
+          <input id="kb-search" type="search" placeholder="搜索问题、答案、来源">
+          <select id="kb-kind">
+            <option value="">全部内容</option>
+            <option value="entry">知识条目</option>
+            <option value="source">来源片段</option>
+          </select>
+          <select id="kb-scope">
+            <option value="">全部层级</option>
+            <option value="l2">L2 项目</option>
+            <option value="l1">L1 行业</option>
+            <option value="l0">L0 通用</option>
+          </select>
+          <select id="kb-status">
+            <option value="">全部状态</option>
+            <option value="confirmed">已确认</option>
+            <option value="pending">待确认</option>
+            <option value="draft">草稿</option>
+            <option value="archived">已归档</option>
+          </select>
+          <button class="primary" id="btn-kb-new">新增知识</button>
+        </div>
+      </div>
+      <div class="kb-summary" id="kb-summary"></div>
+      <form class="kb-form" id="kb-form" hidden>
+        <div class="kb-form-row">
+          <select id="kb-form-scope">
+            <option value="l2">L2 项目知识</option>
+            <option value="l1:casual_game">L1 休闲游戏</option>
+            <option value="l0">L0 通用</option>
+          </select>
+          <select id="kb-form-status">
+            <option value="draft">草稿</option>
+            <option value="pending">待确认</option>
+            <option value="confirmed">已确认</option>
+          </select>
+          <select id="kb-form-visibility">
+            <option value="internal">内部可见</option>
+            <option value="public">允许对外</option>
+          </select>
+          <input id="kb-form-intent" placeholder="意图，如 recharge">
+          <input id="kb-form-source" placeholder="来源，如飞书 / 产品知识库">
+        </div>
+        <input id="kb-form-q" placeholder="标准问题">
+        <textarea id="kb-form-a" rows="3" placeholder="标准答案"></textarea>
+        <div class="kb-form-row">
+          <input id="kb-form-keywords" placeholder="关键词，用逗号分隔">
+          <button class="primary" type="submit">保存到知识库</button>
+          <button class="ghost" type="button" id="btn-kb-cancel">取消</button>
+        </div>
+      </form>
+      <div class="kb-table-wrap">
+        <table class="kb-table">
+          <thead><tr>
+            <th style="width:86px">层级</th>
+            <th style="width:100px">状态</th>
+            <th style="width:100px">可见性</th>
+            <th>问题</th>
+            <th>答案</th>
+            <th style="width:180px">来源</th>
+          </tr></thead>
+          <tbody id="kb-entries"><tr><td colspan="6" class="empty">正在加载知识库</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel source-panel">
+      <div class="panel-head">
+        <div>
+          <h2>来源片段</h2>
+          <p class="muted">Word、Excel 和后续飞书页面先进入这里，作为待整理、待确认的原始依据。</p>
+        </div>
+        <span class="muted" id="kb-source-count"></span>
+      </div>
+      <div class="kb-source-list" id="kb-sources">
+        <div class="empty">暂无来源片段</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="view-extract" class="view extract" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>从历史会话抽取 L2 知识</h2>
+        <p class="muted">意图分类 → 问题聚类 → 选最佳回答 → 去重 → 人工采纳写入知识库</p>
+      </div>
+      <div class="extract-form">
+        <select id="ex-project"></select>
+        <label class="inline">最小出现次数 <input id="ex-support" type="number" value="2" min="1" max="20"></label>
+        <label class="inline"><input id="ex-llm" type="checkbox"> LLM 润色</label>
+        <button class="primary" id="btn-extract">运行抽取</button>
+      </div>
+    </div>
+    <div class="extract-meta" id="extract-meta"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:36px"><input type="checkbox" id="ex-all"></th>
+          <th style="width:110px">意图</th>
+          <th>候选问题</th>
+          <th>候选答案</th>
+          <th style="width:80px">出现</th>
+          <th style="width:80px">均分</th>
+        </tr></thead>
+        <tbody id="extract-body"><tr><td colspan="6" class="empty">选择项目后运行抽取</td></tr></tbody>
+      </table>
+    </div>
+    <div class="extract-foot">
+      <span class="muted" id="extract-sel">未选择</span>
+      <button class="primary" id="btn-apply" disabled>写入知识库草稿</button>
+    </div>
+  </div>
+</main>
+
+<main id="view-monitor" class="view monitor" hidden>
+  <div class="monitor-toolbar">
+    <div class="monitor-mode-tabs">
+      <button type="button" class="mode-tab active" data-monitor-mode="sent">已发送质检</button>
+      <button type="button" class="mode-tab" data-monitor-mode="draft">草稿质检 · 发送前提醒</button>
+    </div>
+    <span class="monitor-mode-hint" id="monitor-mode-hint"></span>
+  </div>
+
+  <div class="qa-kpis" id="monitor-kpis"></div>
+  <div class="monitor-grid">
+    <section class="panel monitor-events-panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="monitor-list-title">已发送消息质检问题</h2>
+          <p class="muted" id="monitor-list-sub">实时记录客服已发送消息中的错别字、术语错写和其他风险点。</p>
+        </div>
+        <div class="monitor-filters">
+          <select id="monitor-days">
+            <option value="1">今天</option>
+            <option value="7" selected>近 7 天</option>
+            <option value="30">近 30 天</option>
+            <option value="90">近 90 天</option>
+          </select>
+          <select id="monitor-agent"><option value="">全部坐席</option></select>
+          <select id="monitor-platform">
+            <option value="">全部平台</option>
+            <option value="udesk">UD</option>
+            <option value="qiyu">七鱼</option>
+          </select>
+          <select id="monitor-level">
+            <option value="">全部等级</option>
+            <option value="A">A 类</option>
+            <option value="B">B 类</option>
+            <option value="C">C 类</option>
+          </select>
+          <button class="primary" id="btn-refresh-monitor">刷新</button>
+        </div>
+      </div>
+      <div class="monitor-note" id="monitor-main-note">这里只记录客服已发送消息触发的质检问题，用于教练与复盘。完整客户会话不会写入监控记录。</div>
+      <div class="monitor-note" id="feishu-report-status">
+        飞书定时总结：每小时整点发送质检小时报，每天 09:00 发送前一日质检日报。
+      </div>
+      <div class="kb-summary" id="monitor-summary"></div>
+      <div class="monitor-event-list" id="monitor-events">
+        <div class="empty">正在加载实时监控数据</div>
+      </div>
+    </section>
+
+    <div class="monitor-side">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>问题趋势</h2>
+            <p class="muted" id="monitor-trend-sub">按日查看已发送问题数量，快速发现集中异常。</p>
+          </div>
+        </div>
+        <div class="qa-analytics">
+          <div id="monitor-trend" class="qa-trend"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>问题分布</h2>
+            <p class="muted">高频问题、问题分类、坐席与平台分布。</p>
+          </div>
+        </div>
+        <div class="qa-analytics">
+          <div id="monitor-breakdown" class="qa-breakdown"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<main id="view-myqa" class="view insights" hidden>
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>我的质检结果</h2>
+        <p class="muted">这里只展示质检员已确认的 A/B/C 正式结果和申诉进度；AI 初筛与误报不会作为处罚展示。</p>
+      </div>
+      <button class="primary" id="btn-refresh-myqa">刷新</button>
+    </div>
+    <div class="kb-summary" id="myqa-summary"></div>
+    <div class="insight-list" id="myqa-list"></div>
+  </section>
+</main>
+
+<main id="view-reception" class="view reception" hidden>
+  <section class="panel reception-filter">
+    <div class="panel-head">
+      <div>
+        <h2>每日接待类型分析</h2>
+        <p class="muted">读取七鱼「咨询分类」与 UDesk「业务收集分类 / 咨询分类」导出，统计每天各类型会话的接待量与占比。</p>
+      </div>
+      <div class="monitor-filters reception-filters">
+        <label class="reception-field">开始日期<input id="reception-start" type="date"></label>
+        <label class="reception-field">结束日期<input id="reception-end" type="date"></label>
+        <select id="reception-platform">
+          <option value="all">全部平台</option>
+          <option value="qiyu">七鱼</option>
+          <option value="udesk">UD</option>
+        </select>
+        <select id="reception-project"><option value="all">全部项目</option></select>
+        <select id="reception-hour"><option value="">全部小时</option></select>
+        <label class="reception-check"><input id="reception-valid-only" type="checkbox">仅有效会话</label>
+        <button class="primary" id="btn-refresh-reception" type="button">刷新</button>
+      </div>
+    </div>
+    <div class="reception-note" id="reception-note">正在读取接待数据…</div>
+    <div class="reception-sync-bar">
+      <span id="reception-sync-status">正在读取每小时同步状态…</span>
+      <button class="ghost" id="btn-reception-sync" type="button">立即同步</button>
+    </div>
+  </section>
+
+  <div class="qa-kpis" id="reception-kpis"></div>
+
+  <section class="panel reception-board-panel">
+    <div class="panel-head">
+      <div>
+        <h2>人员接待看板</h2>
+        <p class="muted">按业务查看每人的接待量、首响、均响与绝对满意度；绝对满意度 = 满意评价数 ÷ 接待量，未评价不计为满意。</p>
+      </div>
+    </div>
+    <div id="reception-board-warn" class="reception-board-warn" hidden></div>
+    <div class="qa-kpis" id="reception-board-kpis"></div>
+    <div id="reception-board-panels" class="reception-board-panels"></div>
+  </section>
+
+  <div class="reception-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>类型占比排行</h2>
+          <p class="muted">当前筛选范围内，各类型会话数及占全部接待的比例。</p>
+        </div>
+      </div>
+      <div id="reception-categories" class="reception-categories"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>每日接待明细</h2>
+          <p class="muted">按天查看接待总量、有效会话和当天占比最高的类型。</p>
+        </div>
+      </div>
+      <div id="reception-daily" class="reception-daily"></div>
+    </section>
+  </div>
+
+</main>
+
+<main id="view-supervisor" class="view supervisor" hidden>
+  <div class="supervisor-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>AI 数字主管</h2>
+          <p class="muted">在飞书群里 @它就能工作；这里显示它的运行状态，并可配置它的人设和服务时段。</p>
+        </div>
+      </div>
+      <div class="qa-kpis" id="supervisor-kpis"></div>
+      <div class="monitor-note" id="supervisor-state-line">正在加载数字主管状态…</div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>主管配置</h2>
+          <p class="muted">保存后立即生效；服务时段同时约束所有自动播报（当前只在服务时段内发送）。</p>
+        </div>
+      </div>
+      <div class="supervisor-form">
+        <label class="sup-field">主管称呼
+          <input id="sup-name" type="text" maxlength="40" placeholder="AI客服主管">
+        </label>
+        <label class="sup-field">人设 / 补充要求
+          <textarea id="sup-persona" rows="5" maxlength="2000" placeholder="例如：更关注超能下蛋鸭的活动类咨询；发现风险时直接 @组长并给出处置建议…"></textarea>
+        </label>
+        <div class="sup-row">
+          <label class="sup-field">服务开始时间<select id="sup-start"></select></label>
+          <label class="sup-field">服务结束时间<select id="sup-end"></select></label>
+        </div>
+        <div class="sup-actions">
+          <button class="primary" id="btn-save-supervisor" type="button">保存配置</button>
+          <span id="sup-save-status" class="muted"></span>
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>试一句</h2>
+          <p class="muted">用当前人设 + 系统数据让数字主管现场回复一句，检查它的回答效果。</p>
+        </div>
+      </div>
+      <div class="supervisor-test">
+        <textarea id="sup-question" rows="2" placeholder="例如：今天接待数据怎么样？最该盯什么？"></textarea>
+        <div class="sup-actions">
+          <button class="primary" id="btn-sup-test" type="button">让它回答</button>
+          <span id="sup-test-status" class="muted"></span>
+        </div>
+        <pre id="sup-answer" class="sup-answer"></pre>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="view-insights" class="view insights" hidden>
+  <div class="qa-kpis" id="qa-kpis"></div>
+  <section class="panel quality-review-panel">
+    <div class="panel-head">
+      <div>
+        <h2>实时质检复核队列</h2>
+        <p class="muted">AI 线索必须由质检员确认后才会进入正式结果；误报直接驳回，员工可对正式结果发起申诉。</p>
+      </div>
+      <div class="monitor-filters">
+        <select id="quality-review-status">
+          <option value="actionable" selected>待处理</option>
+          <option value="pending">仅待复核</option>
+          <option value="appealed">仅申诉</option>
+          <option value="confirmed">已确认</option>
+          <option value="dismissed">已判误报</option>
+          <option value="">全部记录</option>
+        </select>
+        <select id="quality-review-level">
+          <option value="">全部等级</option>
+          <option value="A">A 类</option>
+          <option value="B">B 类</option>
+          <option value="C">C 类</option>
+        </select>
+        <span class="muted" id="quality-review-summary"></span>
+      </div>
+    </div>
+    <div class="insight-list" id="quality-review-list"></div>
+  </section>
+  <div class="insights-grid">
+    <section class="panel qa-cases-panel">
+      <div class="panel-head">
+        <div>
+          <h2>质检问题闭环</h2>
+          <p class="muted">AI 初筛 → 质检复核 → 公司质检确认 → 员工申诉；保留证据、定级和完整审计记录。</p>
+        </div>
+        <div class="extract-form">
+          <select id="qa-project"></select>
+          <button class="primary" id="btn-refresh-insights">刷新</button>
+        </div>
+      </div>
+      <div class="kb-summary" id="qa-summary"></div>
+      <div class="insight-list" id="qa-findings"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>质量趋势与复发</h2>
+          <p class="muted">按日期、渠道、坐席、班次和问题类型聚合；数据来自会话与已确认质检事件。</p>
+        </div>
+      </div>
+      <div class="qa-analytics">
+        <div id="qa-trend" class="qa-trend"></div>
+        <div id="qa-breakdown" class="qa-breakdown"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>回访待办</h2>
+          <p class="muted">承诺核实、反馈、补发后必须形成待办并完成回访。</p>
+        </div>
+        <span class="muted" id="followup-count"></span>
+      </div>
+      <div class="followup-list" id="followup-list"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>守卫规则回流</h2>
+          <p class="muted">从确认问题生成规则草案；审批后即时进入副驾发送前检查。</p>
+        </div>
+        <span class="muted" id="rule-draft-count"></span>
+      </div>
+      <div class="rule-draft-list" id="rule-drafts"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>最近发送前拦截</h2>
+          <p class="muted">硬阻止和提醒都会留存审核依据。</p>
+        </div>
+      </div>
+      <div class="guard-event-list" id="guard-events"></div>
+    </section>
+  </div>
+  <div class="qa-case-modal" id="qa-case-modal" hidden>
+    <div class="qa-case-dialog">
+      <div class="qa-case-dialog-head">
+        <div>
+          <h2 id="qa-case-title">质检事件</h2>
+          <p class="muted" id="qa-case-subtitle"></p>
+        </div>
+        <button class="ghost" id="qa-case-close">关闭</button>
+      </div>
+      <div class="qa-case-dialog-body" id="qa-case-dialog-body"></div>
+    </div>
+  </div>
+</main>
+
+<main id="view-accounts" class="view accounts" hidden>
+  <div class="accounts-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>账号与访问权限</h2>
+          <p class="muted">管理登录账号、角色、接待平台和启用状态。初始密码只显示一次。</p>
+        </div>
+        <button class="primary" id="btn-open-account-form">新增账号</button>
+      </div>
+      <div class="kb-summary" id="accounts-summary"></div>
+      <div class="account-table-wrap">
+        <table class="accounts-table">
+          <thead>
+            <tr>
+              <th>员工</th>
+              <th>登录账号</th>
+              <th>角色</th>
+              <th>接待平台</th>
+              <th>状态</th>
+              <th>最近登录</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-body">
+            <tr><td colspan="7" class="empty">正在加载账号</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="account-form-panel" class="panel account-form-panel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 id="account-form-title">新增账号</h2>
+          <p class="muted">新账号首次登录后必须修改临时密码。</p>
+        </div>
+        <button class="ghost" id="btn-close-account-form" type="button">取消</button>
+      </div>
+      <form id="accountForm" class="account-form">
+        <input id="account-id" type="hidden">
+        <label>姓名<input id="account-display-name" required placeholder="员工姓名"></label>
+        <label>登录账号<input id="account-username" required placeholder="如 demo01"></label>
+        <label>角色
+          <select id="account-role">
+            <option value="agent">一线客服</option>
+            <option value="qa">质检员</option>
+            <option value="supervisor">客服主管</option>
+            <option value="admin">管理员</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>接待平台</legend>
+          <label class="check-line"><input id="account-channel-ud" type="checkbox"> UD</label>
+          <label class="check-line"><input id="account-channel-qiyu" type="checkbox"> 七鱼</label>
+        </fieldset>
+        <label id="account-status-field">状态
+          <select id="account-status">
+            <option value="active">启用</option>
+            <option value="disabled">停用</option>
+          </select>
+        </label>
+        <p id="account-form-error" class="form-error" hidden></p>
+        <button class="primary account-submit" type="submit">保存账号</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<div id="toast" class="toast"></div>
+<div id="password-modal" class="password-modal" hidden>
+  <form id="passwordForm" class="password-dialog">
+    <span class="eyebrow">ACCOUNT SECURITY</span>
+    <h2 id="password-title">设置新密码</h2>
+    <p id="password-subtitle" class="muted">首次登录需要修改临时密码。</p>
+    <label>当前密码<input id="current-password" type="password" autocomplete="current-password" required></label>
+    <label>新密码<input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>确认新密码<input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p id="password-error" class="form-error" hidden></p>
+    <div class="password-actions">
+      <button id="password-cancel" class="ghost" type="button">稍后</button>
+      <button class="primary" type="submit">更新密码并重新登录</button>
+    </div>
+  </form>
+</div>
+<script src="/static/app.js?v=20261218"></script>
+</body>
+</html>

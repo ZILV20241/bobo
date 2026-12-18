@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客服辅助助手</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="../egg-skin.css" />
+  </head>
+  <body class="egg-plugin">
+    <main class="popup">
+      <header>
+        <h1>客服辅助助手</h1>
+        <p id="siteLabel">读取当前页面</p>
+      </header>
+
+      <label class="field">
+        <span>平台</span>
+        <select id="platform">
+          <option value="qiyu">七鱼（VIP）</option>
+          <option value="ud">UD（普玩）</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>游戏词库</span>
+        <select id="game">
+          <option value="auto">自动识别</option>
+          <option value="chaoneng">超能下蛋鸭</option>
+          <option value="yilu">一路狂飙</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>显示方式</span>
+        <select id="displayMode">
+          <option value="compact">悬浮小条（推荐）</option>
+          <option value="panel">侧边面板</option>
+        </select>
+      </label>
+
+      <details class="model-settings">
+        <summary>
+          <span>会话上下文采集</span>
+          <span id="contextBadge" class="model-badge">未配置</span>
+        </summary>
+        <div class="model-body">
+          <p class="model-note">
+            以下选择器用于读取顾客聊天消息、客服消息和项目名称，只扫描指定区域。
+          </p>
+          <div class="selector-field">
+            <label class="field stacked">
+              <span>会话区域选择器</span>
+              <input id="contextConversation" type="text" placeholder="例如 .chat-conversation" />
+            </label>
+            <button class="pick-button" type="button" data-pick-role="conversation">点选</button>
+          </div>
+          <div class="selector-field">
+            <label class="field stacked">
+              <span>顾客消息选择器</span>
+              <input id="contextCustomer" type="text" placeholder="例如 .message.customer" />
+            </label>
+            <button class="pick-button" type="button" data-pick-role="customerMessage">点选</button>
+          </div>
+          <div class="selector-field">
+            <label class="field stacked">
+              <span>客服消息选择器</span>
+              <input id="contextAgent" type="text" placeholder="例如 .message.agent" />
+            </label>
+            <button class="pick-button" type="button" data-pick-role="agentMessage">点选</button>
+          </div>
+          <div class="selector-field">
+            <label class="field stacked">
+              <span>项目/游戏字段选择器</span>
+              <input id="contextProject" type="text" placeholder="例如 .customer-info .project" />
+            </label>
+            <button class="pick-button" type="button" data-pick-role="projectField">点选</button>
+          </div>
+          <p class="model-note">
+            点“点选”后，扩展会自动收起；到客服页面点击一个代表元素即可。
+          </p>
+          <p class="model-note">
+            配置后点击“启用当前站点”保存。页面结构变化时只需更新这里。
+          </p>
+        </div>
+      </details>
+
+      <details id="modelSettings" class="model-settings" hidden>
+        <summary>
+          <span>智能质检模型</span>
+          <span id="modelBadge" class="model-badge">未启用</span>
+        </summary>
+        <div class="model-body">
+          <label class="check-row">
+            <input id="modelEnabled" type="checkbox" />
+            启用智能质检
+          </label>
+
+          <label class="field stacked">
+            <span>模型部署</span>
+            <select id="modelPreset">
+              <option value="managed">中台统一配置</option>
+              <option value="local">本地小模型</option>
+              <option value="custom">自定义接口</option>
+            </select>
+          </label>
+
+          <label class="field stacked">
+            <span>接口地址</span>
+            <input
+              id="modelEndpoint"
+              type="url"
+              value=""
+              placeholder="由中台统一配置"
+              spellcheck="false"
+            />
+          </label>
+
+          <label class="field stacked">
+            <span>模型名称</span>
+            <input id="modelName" type="text" value="" placeholder="由中台统一配置" spellcheck="false" />
+          </label>
+
+          <label class="field stacked">
+            <span>API Key（本地通常留空）</span>
+            <input id="modelApiKey" type="password" autocomplete="off" />
+          </label>
+
+          <label class="field stacked">
+            <span>超时时间（毫秒）</span>
+            <input id="modelTimeout" type="number" min="500" step="100" value="8000" />
+          </label>
+
+          <div class="model-actions">
+            <button id="saveModel" class="secondary" type="button">保存模型</button>
+            <button id="testModel" class="secondary" type="button">测试模型</button>
+          </div>
+          <p id="modelPrivacy" class="model-note">
+            云端接口会发送脱敏后的当前会话。模型超时或失败时自动回退到本地规则。
+          </p>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="enable" class="primary" type="button">启用当前站点</button>
+        <button id="disable" class="secondary" type="button">停用</button>
+      </div>
+
+      <p id="status" class="status" role="status"></p>
+
+      <footer>
+        <span>中台融合版 v0.8.25</span>
+        <span>仅本机运行</span>
+      </footer>
+    </main>
+    <script src="../data/deployment-config.js"></script>
+    <script src="../shared/site-policy.js"></script>
+    <script src="../shared/semantic-client.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

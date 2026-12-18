@@ -1,0 +1,41 @@
+# Runtime secrets and local state
+runtime/
+*.secret.txt
+*.pem
+*.key
+.env
+.env.*
+
+# Local credentials and accounts
+platform/config/llm.json
+platform/config/feishu_bot.json
+platform/config/external_login_accounts.json
+platform/config/accounts.seed.json
+
+# Customer data, local outputs and third-party bundles
+platform/data/
+platform/downloads/
+platform/out/
+platform/work/
+platform/vendor/
+
+# Knowledge base content is private to each deployment
+platform/kb/*
+!platform/kb/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

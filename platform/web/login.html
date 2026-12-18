@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>登录 · 客服质检中台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/login.css?v=20261211">
+  <link rel="stylesheet" href="/static/egg-skin.css?v=20261211">
+</head>
+<body class="egg-login">
+  <main class="login-shell">
+    <section class="login-story hero brand-panel">
+      <div class="story-grid"></div>
+      <header class="story-brand">
+        <div class="brand-mark">BPO</div>
+        <div>
+          <strong>客服质检中台</strong>
+          <span>Quality · Reception Insights</span>
+        </div>
+      </header>
+      <div class="story-copy">
+        <span class="story-label">纯质检监控 · 接待类型分析</span>
+        <h1>守住服务标准，<br>看清每天接待。</h1>
+        <p>对客服已发送消息做质检提醒，按天统计接待类型占比，帮助团队稳定服务质量。</p>
+      </div>
+      <div class="story-metrics">
+        <article class="feature">
+          <b>实时</b>
+          <span>纠错与风险提醒</span>
+        </article>
+        <article class="feature">
+          <b>统一</b>
+          <span>可配置质检标准</span>
+        </article>
+        <article class="feature">
+          <b>闭环</b>
+          <span>每日接待类型分析</span>
+        </article>
+      </div>
+      <p class="story-foot">波克客服运营 · 本地安全部署</p>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-card">
+        <div class="login-heading">
+          <span class="eyebrow">WELCOME BACK</span>
+          <h2>登录工作台</h2>
+          <p>使用分配给你的账号进入客服质检中台。</p>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <label class="field">
+            <span>账号或姓名</span>
+            <div class="input-wrap">
+              <span class="input-icon">@</span>
+              <input id="login" name="login" type="text" autocomplete="username"
+                     placeholder="请输入账号或姓名" autofocus required>
+            </div>
+          </label>
+          <label class="field">
+            <span>密码</span>
+            <div class="input-wrap">
+              <span class="input-icon">◆</span>
+              <input id="password" name="password" type="password"
+                     autocomplete="current-password" placeholder="请输入密码" required>
+              <button class="password-toggle" id="passwordToggle" type="button"
+                      aria-label="显示密码">显示</button>
+            </div>
+          </label>
+
+          <div class="login-options">
+            <label class="remember">
+              <input id="remember" type="checkbox">
+              <span>保持登录 30 天</span>
+            </label>
+            <span class="secure-note">仅限内部使用</span>
+          </div>
+
+          <p id="loginError" class="login-error" role="alert" hidden></p>
+          <button id="loginButton" class="login-button" type="submit">
+            <span>进入中台</span>
+            <span class="button-arrow">→</span>
+          </button>
+        </form>
+
+        <div class="login-help">
+          <strong>需要帮助？</strong>
+          <p>请联系管理员重置密码。首次登录后系统会要求你设置自己的新密码。</p>
+        </div>
+      </div>
+      <footer>
+        <span>© 2026 波克客服运营</span>
+        <span>会话与数据保存在内部服务</span>
+      </footer>
+    </section>
+  </main>
+  <script src="/static/login.js?v=20261211"></script>
+</body>
+</html>

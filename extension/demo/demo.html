@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客服实时质检演示台</title>
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body data-platform="qiyu" data-game="auto">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark">QA</span>
+          <div>
+            <h1>客服实时质检演示台</h1>
+            <p>规则识别、风险分级、发送前提醒与术语修正</p>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="local-badge">
+            <span class="local-dot"></span>
+            本机运行
+          </span>
+          <span class="version">中台融合版 v0.7.0</span>
+          <a class="topbar-link" href="floating.html">预览悬浮模式</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="workbench">
+        <section class="setup-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">环境配置</span>
+              <h2>选择当前服务场景</h2>
+            </div>
+            <p>平台决定提醒策略，游戏决定业务词库。</p>
+          </div>
+
+          <div class="setup-grid">
+            <div class="control-group">
+              <span class="control-label">客服平台</span>
+              <div class="segmented" id="platformSwitch">
+                <button class="segment active" type="button" data-platform="qiyu">
+                  七鱼
+                  <small>VIP 严格模式</small>
+                </button>
+                <button class="segment" type="button" data-platform="ud">
+                  UD
+                  <small>普玩快速模式</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">游戏词库</span>
+              <div class="segmented compact" id="gameSwitch">
+                <button class="segment active" type="button" data-game="auto">自动识别</button>
+                <button class="segment" type="button" data-game="chaoneng">超能下蛋鸭</button>
+                <button class="segment" type="button" data-game="yilu">一路狂飙</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="scenario-section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">场景测试</span>
+              <h2>一键载入典型质检案例</h2>
+            </div>
+            <p>点击场景后，客户上下文、回复内容和历史话术会同步更新。</p>
+          </div>
+          <div class="scenario-grid" id="scenarioGrid">
+            <button class="scenario-card" type="button" data-scenario="pass">
+              <span class="scenario-top">
+                <strong>基础通过</strong>
+                <span class="risk-pill pass">通过</span>
+              </span>
+              <span>标准回复，未命中明确风险。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="typo">
+              <span class="scenario-top">
+                <strong>术语与极限词</strong>
+                <span class="risk-pill c">C类</span>
+              </span>
+              <span>“试练之塔”“最好”“一定”同时出现。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="empathy">
+              <span class="scenario-top">
+                <strong>缺少安抚</strong>
+                <span class="risk-pill b">B类</span>
+              </span>
+              <span>客户表达投诉意图，回复没有有效安抚。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="complaint">
+              <span class="scenario-top">
+                <strong>投诉报备</strong>
+                <span class="risk-pill b">B类</span>
+              </span>
+              <span>回复已有安抚，但内部报备状态未确认。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="risk">
+              <span class="scenario-top">
+                <strong>未成年人风险</strong>
+                <span class="risk-pill a">A类</span>
+              </span>
+              <span>客户提及未成年人充值，回复缺少合规立场。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="link">
+              <span class="scenario-top">
+                <strong>七鱼外部链接</strong>
+                <span class="risk-pill a">A类</span>
+              </span>
+              <span>七鱼仅允许发送工单链接。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="repeat">
+              <span class="scenario-top">
+                <strong>重复话术</strong>
+                <span class="risk-pill b">B类</span>
+              </span>
+              <span>相同内容在历史回复中已出现两次。</span>
+            </button>
+            <button class="scenario-card" type="button" data-scenario="ud-link">
+              <span class="scenario-top">
+                <strong>UD链接对照</strong>
+                <span class="risk-pill neutral">平台差异</span>
+              </span>
+              <span>相同链接在UD不命中七鱼专属限制。</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="conversation-card">
+          <div class="conversation-head">
+            <div>
+              <span class="eyebrow">模拟会话</span>
+              <h2>客户上下文与客服回复</h2>
+            </div>
+            <span class="live-status">
+              <span class="live-dot"></span>
+              实时检测
+            </span>
+          </div>
+
+          <div class="context-editor-wrap">
+            <label for="customerMessage">客户最近消息</label>
+            <textarea id="customerMessage" rows="2"></textarea>
+          </div>
+
+          <div class="conversation">
+            <div class="message customer">
+              <div class="message-meta">客户 · 刚刚</div>
+              <div id="customerBubble"></div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="composer-head">
+              <label for="reply">客服回复</label>
+              <span>输入停止约 0.4 秒后刷新</span>
+            </div>
+            <textarea id="reply" spellcheck="false"></textarea>
+            <div class="composer-actions">
+              <button class="button primary" id="simulateSend" type="button">模拟发送</button>
+              <button class="button secondary" id="recheck" type="button">立即检查</button>
+              <button class="button ghost" id="clearScenario" type="button">清空输入</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="coverage-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">功能覆盖</span>
+              <h2>当前规则版已体现的能力</h2>
+            </div>
+          </div>
+          <div class="coverage-grid">
+            <div><strong>A/B/C 分级</strong><span>红线阻断、风险确认、建议修正</span></div>
+            <div><strong>两款游戏词库</strong><span>自动识别超能下蛋鸭与一路狂飙</span></div>
+            <div><strong>一键替换</strong><span>普通输入框与富文本均可用</span></div>
+            <div><strong>上下文判断</strong><span>安抚、投诉报备与风险场景</span></div>
+            <div><strong>平台差异化</strong><span>七鱼链接限制与UD对照</span></div>
+            <div><strong>本地隐私</strong><span>不连接外部AI服务</span></div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="assistant-column">
+        <div class="assistant-heading">
+          <span class="eyebrow">实时结果</span>
+          <h2>质检助手</h2>
+          <p>面板就是浏览器扩展中实际显示的交互组件。</p>
+        </div>
+        <section id="assistantSlot" class="assistant-slot" aria-label="实时质检面板"></section>
+
+        <section class="result-card">
+          <div class="result-heading">
+            <div>
+              <span class="eyebrow">当前结论</span>
+              <h3 id="resultTitle">等待检查</h3>
+            </div>
+            <span id="resultLevel" class="result-level">—</span>
+          </div>
+          <div class="risk-counts">
+            <div class="risk-count a"><span>A类红线</span><strong id="countA">0</strong></div>
+            <div class="risk-count b"><span>B类风险</span><strong id="countB">0</strong></div>
+            <div class="risk-count c"><span>C类建议</span><strong id="countC">0</strong></div>
+          </div>
+          <p id="resultSummary">点击在线回复框或载入一个场景。</p>
+        </section>
+
+        <section class="pending-card">
+          <span class="eyebrow">下一阶段</span>
+          <h3>需要页面适配后接入</h3>
+          <ul>
+            <li>自动读取真实客户消息和发送事件</li>
+            <li>首响、均响、关框、邀评和分类状态</li>
+            <li>本地小模型语义判断与强制发送拦截</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <div id="sendModal" class="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <span id="modalLevel" class="modal-level">A</span>
+        <h2 id="modalTitle">发送前质检</h2>
+        <p id="modalSummary"></p>
+        <div id="modalIssues" class="modal-issues"></div>
+        <div class="modal-actions">
+          <button class="button secondary" id="modalCancel" type="button">返回修改</button>
+          <button class="button primary" id="modalProceed" type="button">确认发送</button>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.QA_DEMO_EMBED_SELECTOR = "#assistantSlot";
+      window.QA_DEMO_MESSAGES = [];
+    </script>
+    <script src="../data/qa-config.js"></script>
+    <script src="../shared/qa-engine.js"></script>
+    <script src="../content/content.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

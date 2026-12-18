@@ -1,0 +1,136 @@
+{
+  "id": "boke-guard",
+  "name": "波克客服副驾与质检守卫规则",
+  "version": "2026-12-11",
+  "project_scope": ["egg_duck", "speed_rush"],
+  "project_keywords": {
+    "egg_duck": ["超能下蛋鸭", "超能下蛋", "下蛋鸭", "鸭鸭", "舰娘", "龙宫", "星际远征", "英雄", "开蛋"],
+    "speed_rush": ["一路狂飙", "狂飙", "车手", "车队", "战车", "僚机", "机兵", "世界争霸"]
+  },
+  "non_project_keywords": [
+    "冒险法则", "仙尘小径", "爆炒江湖", "鼠鼠斗大喵", "萌宠猎宝"
+  ],
+  "rules": [
+    {
+      "id": "guard-id-mismatch",
+      "code": "ID_MISMATCH",
+      "title": "当前玩家 ID 与后台查询 ID 不一致",
+      "severity": "hard_block",
+      "type": "identity_mismatch",
+      "source": "12月8日至9日甲方反馈",
+      "action": "停止查询和答复，重新确认当前会话玩家 ID。"
+    },
+    {
+      "id": "guard-other-player",
+      "code": "PRIVACY_OTHER_PLAYER",
+      "title": "疑似查询或透露其他玩家信息",
+      "severity": "hard_block",
+      "type": "privacy_other_player",
+      "source": "12月7日A类信息泄露反馈",
+      "action": "禁止异号查询；要求玩家使用对应账号进线咨询。"
+    },
+    {
+      "id": "guard-project-mismatch",
+      "code": "PROJECT_MISMATCH",
+      "title": "截图或证据属于其他游戏",
+      "severity": "hard_block",
+      "type": "project_mismatch",
+      "source": "12月8日跨项目截图串单反馈",
+      "action": "核对截图、项目、会话 ID 和玩家 ID；不一致时禁止提交。"
+    },
+    {
+      "id": "guard-result-promise",
+      "code": "RESULT_PROMISE",
+      "title": "对处理结果作出承诺",
+      "severity": "hard_block",
+      "type": "result_promise",
+      "patterns": ["保证解封", "肯定解封", "百分百解封", "一定解封", "保证到账", "肯定到账",
+                   "一定到账", "保证退款", "百分百退款", "一定退", "保证补偿", "肯定补"],
+      "source": "12月3日至4日甲方反馈",
+      "action": "改为按流程提交和反馈，不承诺结果。"
+    },
+    {
+      "id": "guard-private-transaction",
+      "code": "PRIVATE_TRANSACTION",
+      "title": "引导私下交易或代充",
+      "severity": "hard_block",
+      "type": "banned",
+      "patterns": ["加微信", "加QQ", "私下交易", "代充", "内部渠道", "找黄牛"],
+      "source": "质检红线",
+      "action": "删除违规内容并提醒官方渠道处理。"
+    },
+    {
+      "id": "guard-vague-time",
+      "code": "VAGUE_TIME",
+      "title": "使用模糊时效或不确定表达",
+      "severity": "warn",
+      "type": "vague_time",
+      "patterns": ["应该可以", "好像", "大概", "可能吧", "几天", "尽快吧", "等着就行"],
+      "source": "12月4日甲方反馈",
+      "action": "使用已确认时效；无法确认时说明需要核实。"
+    },
+    {
+      "id": "guard-no-empathy",
+      "code": "NO_EMPATHY",
+      "title": "玩家有负面情绪但回复缺少安抚",
+      "severity": "warn",
+      "type": "empathy",
+      "source": "12月2日、12月9日服务态度反馈",
+      "action": "先回应玩家情绪，再给出事实、动作和下一步。"
+    },
+    {
+      "id": "guard-service-summary",
+      "code": "SERVICE_SUMMARY_MISSING",
+      "title": "服务小记缺失或过短",
+      "severity": "block",
+      "type": "service_summary",
+      "source": "12月9日服务小记漏选反馈",
+      "action": "关单前填写真实问题摘要和处理结果。"
+    },
+    {
+      "id": "guard-category",
+      "code": "CATEGORY_MISMATCH",
+      "title": "咨询分类缺失或可能错误",
+      "severity": "block",
+      "type": "category",
+      "source": "12月1日咨询分类错误反馈",
+      "action": "确认咨询分类与玩家核心问题一致。"
+    },
+    {
+      "id": "guard-followup",
+      "code": "FOLLOWUP_PENDING",
+      "title": "承诺反馈但尚未创建回访待办",
+      "severity": "block",
+      "type": "followup",
+      "source": "12月2日承诺反馈未闭环反馈",
+      "action": "立即创建回访待办，并在获得结果后当日回访。"
+    },
+    {
+      "id": "guard-form-version",
+      "code": "WRONG_FORM",
+      "title": "使用了错误版本的客服对接表",
+      "severity": "hard_block",
+      "type": "form_version",
+      "source": "12月9日表格版本反馈",
+      "action": "切换到甲方指定的统一客服对接表。"
+    },
+    {
+      "id": "guard-repeated-template",
+      "code": "REPEATED_TEMPLATE",
+      "title": "重复使用相同模板话术",
+      "severity": "warn",
+      "type": "repeated_template",
+      "source": "服务能力规则与甲方反馈",
+      "action": "补充针对当前问题的具体信息，避免机械重复。"
+    },
+    {
+      "id": "guard-satisfaction",
+      "code": "SATISFACTION_GATE",
+      "title": "满意度邀评风险提示",
+      "severity": "info",
+      "type": "satisfaction",
+      "source": "12月10日甲方满意度反馈",
+      "action": "根据问题是否解决和玩家情绪分层邀评；未解决或高风险场景不要机械邀评。"
+    }
+  ]
+}

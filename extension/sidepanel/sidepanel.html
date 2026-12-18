@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客服质检助手</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+    <link rel="stylesheet" href="../egg-skin.css" />
+  </head>
+  <body class="egg-plugin">
+    <main class="app">
+      <header class="header">
+        <div class="brand-mark">QA</div>
+        <div class="brand-copy">
+          <h1>客服质检助手</h1>
+          <p id="siteLabel">正在识别当前页面</p>
+        </div>
+        <span id="runState" class="run-state">连接中</span>
+      </header>
+
+      <section class="config-card">
+        <div class="field-row">
+          <label>
+            <span>平台</span>
+            <select id="platform">
+              <option value="qiyu">七鱼 · VIP</option>
+              <option value="ud">UD · 普玩</option>
+            </select>
+          </label>
+          <label>
+            <span>游戏词库</span>
+            <select id="game">
+              <option value="auto">自动识别</option>
+              <option value="chaoneng">超能下蛋鸭</option>
+              <option value="yilu">一路狂飙</option>
+            </select>
+          </label>
+        </div>
+        <div class="config-actions">
+          <button id="enableSite" class="button primary" type="button">启用并保存</button>
+          <button id="recheck" class="button secondary" type="button">立即检查</button>
+        </div>
+        <p id="contextState" class="context-state">自动读取当前聊天界面</p>
+      </section>
+
+      <section class="summary-card">
+        <div>
+          <span class="eyebrow">当前结论</span>
+          <h2 id="resultTitle">等待客服输入</h2>
+          <p id="resultSummary">点击客服回复框开始检查。</p>
+        </div>
+        <div class="counts">
+          <span class="count a"><b id="countA">0</b> A</span>
+          <span class="count b"><b id="countB">0</b> B</span>
+          <span class="count c"><b id="countC">0</b> C</span>
+        </div>
+      </section>
+
+      <section id="frontlineCard" class="content-card frontline-card" hidden>
+        <span class="eyebrow">今日客户之声 · 一线重点</span>
+        <div id="frontlineBrief" class="frontline-brief"></div>
+      </section>
+
+      <section id="contextCard" class="content-card" hidden>
+        <span class="eyebrow">质检证据 · 顾客消息只读</span>
+        <div class="mini-label">本次质检读取的顾客原文</div>
+        <details class="context-details" open>
+          <summary>核对顾客消息</summary>
+          <div id="customerMessages" class="customer-messages"></div>
+        </details>
+        <div id="imageOcr" class="image-ocr" hidden></div>
+      </section>
+
+      <section class="content-card">
+        <div class="section-title">
+          <span class="eyebrow">发送前检查 · 仅本地提示</span>
+          <span id="issueCount">0 项</span>
+        </div>
+        <div id="issues" class="issues">
+          <p class="empty">当前没有需要提醒的内容。</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>客服质检助手 v0.8.25</span>
+        <span id="footerStatus">未连接页面</span>
+      </footer>
+    </main>
+    <script src="../data/qa-config.js"></script>
+    <script src="../data/deployment-config.js"></script>
+    <script src="../shared/site-policy.js"></script>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

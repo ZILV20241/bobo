@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客服质检悬浮模式</title>
+    <link rel="stylesheet" href="demo.css" />
+    <style>
+      .floating-demo {
+        width: min(980px, calc(100% - 32px));
+        margin: 24px auto 60px;
+        padding: 22px;
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(42, 56, 78, 0.055);
+      }
+
+      .floating-note {
+        margin-bottom: 18px;
+        padding: 12px 14px;
+        color: #475467;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .floating-note strong {
+        color: var(--ink);
+      }
+
+      .back-link {
+        display: inline-block;
+        margin-top: 16px;
+        color: #175cd3;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark">QA</span>
+          <div>
+            <h1>扩展真实悬浮模式</h1>
+            <p>默认只显示右下角窄条，不自动展开。</p>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="local-badge"><span class="local-dot"></span>本机运行</span>
+          <a class="topbar-link" href="demo.html">返回完整演示台</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="floating-demo">
+      <div class="floating-note">
+        <strong>员工接待不受打断：</strong>
+        扩展默认收起为右下角窄条，只有员工点击后才展开。它不自动弹窗、不抢占键盘，也不阻止正常输入。
+      </div>
+
+      <span class="eyebrow">模拟客服回复</span>
+      <h2>客户上下文</h2>
+      <div class="conversation" style="margin-top: 10px">
+        <div class="message">
+          <div class="message-meta">客户 · 刚刚</div>
+          <div>你们一直不处理，再这样我就投诉了。</div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="composer-head">
+          <label for="reply">客服回复</label>
+          <span>已模拟一条风险回复</span>
+        </div>
+        <textarea id="reply">我们会在24小时内为您回复，请耐心等待。</textarea>
+        <a class="back-link" href="demo.html">查看全部质检场景</a>
+      </div>
+    </main>
+
+    <script>
+      window.QA_DEMO_MESSAGES = [
+        { role: "customer", text: "你们一直不处理，再这样我就投诉了。" }
+      ];
+    </script>
+    <script src="../data/qa-config.js"></script>
+    <script src="../shared/qa-engine.js"></script>
+    <script src="../content/content.js"></script>
+    <script>
+      window.setTimeout(() => {
+        window.QA_ASSISTANT?.setSite({ platform: "qiyu", game: "chaoneng" });
+        window.QA_ASSISTANT?.setMessages(window.QA_DEMO_MESSAGES);
+        window.QA_ASSISTANT?.setEditorText(
+          "我们会在24小时内为您回复，请耐心等待。",
+          true,
+          "#reply"
+        );
+      }, 80);
+    </script>
+  </body>
+</html>

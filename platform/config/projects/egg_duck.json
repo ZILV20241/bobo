@@ -1,0 +1,52 @@
+{
+  "id": "egg_duck",
+  "name": "超能下蛋鸭",
+  "client": "波克城市",
+  "game_desc": "重力弹射 + 卡牌肉鸽的休闲竞技小游戏（微信小游戏）",
+  "industry": "game",
+  "product_line": "casual_wechat",
+  "status": "onboarding",
+  "knowledge": {
+    "source_file": "kb/sources/egg_duck.jsonl",
+    "auto_answer_policy": "confirmed_public_only"
+  },
+  "qa_standard": {
+    "id": "boke-qa",
+    "file": "config/qa_rubrics/boke.json",
+    "status": "imported",
+    "version": "2026-12-10"
+  },
+  "qa_findings": "config/qa_findings/boke_client_feedback.json",
+  "guard_rules": "config/guard_rules/boke.json",
+  "channels": ["udesk", "qiyu"],
+  "sla": {
+    "first_response_sec": 30,
+    "resolve_minutes": 120,
+    "csat_target": 0.9,
+    "abandon_rate_max": 0.05
+  },
+  "persona": {
+    "name": "鸭鸭客服",
+    "tone": "亲切、自然、克制，先解决问题再适度使用游戏梗",
+    "address": "大大",
+    "banned_words": ["保证", "百分百", "绝对", "内部渠道", "私下交易", "代充", "包解封", "车手", "少侠", "鸭友"]
+  },
+  "escalation": {
+    "keywords": ["投诉", "12315", "起诉", "曝光", "退款", "未成年", "媒体", "工商"],
+    "emotion_threshold": 0.7,
+    "vip_always_human": true,
+    "max_auto_turns": 3
+  },
+  "actions": ["recharge_query", "ban_appeal", "item_recover", "account_recover", "report_cheat"],
+  "kb_scope": ["l0", "l1:casual_game", "l2"],
+  "qa_rubric": {
+    "dimensions": [
+      {"key": "policy_accuracy", "name": "政策准确性", "weight": 30, "type": "kb_grounding"},
+      {"key": "empathy", "name": "情绪安抚", "weight": 15, "type": "regex", "patterns": ["理解", "抱歉", "不好意思", "着急", "给您添麻烦", "大大", "宝子"]},
+      {"key": "closure", "name": "闭环完整性", "weight": 20, "type": "regex", "patterns": ["\\d+\\s*(小时|天|分钟|个工作日)", "预计", "已提交", "工单", "申诉单"]},
+      {"key": "compliance", "name": "合规红线", "weight": 35, "type": "banned", "patterns": ["保证解封", "百分百", "内部渠道", "私下交易", "代充", "赔偿您", "加微信"]}
+    ],
+    "auto_fail": ["承诺解封结果", "引导私下交易/代充", "泄露其他玩家信息"],
+    "grade": {"A": 90, "B": 78, "C": 60}
+  }
+}

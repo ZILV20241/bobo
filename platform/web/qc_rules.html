@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>质检标准配置</title>
+  <style>
+    body{margin:0;background:#f5f7fb;color:#172033;font-family:"Microsoft YaHei",sans-serif}
+    header{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;padding:14px 22px;background:#172033;color:#fff}
+    header h1{font-size:18px;margin:0;flex:1}.btn{border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:700}
+    .save{background:#f6c343;color:#172033}.back{color:#fff;text-decoration:none;border:1px solid #718096;padding:8px 12px;border-radius:8px}
+    main{padding:18px;max-width:1600px;margin:auto}.sheet-title{margin:22px 0 8px}.hint{color:#5f6b7a;font-size:13px}
+    table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9e1ec}th,td{border:1px solid #d9e1ec;padding:8px;vertical-align:top}
+    th{background:#1f4e79;color:#fff;position:sticky;top:61px;z-index:1}td:nth-child(1){width:46px}td:nth-child(2){width:62px}td:nth-child(3){width:88px}
+    td:nth-child(4){width:190px}td:nth-child(5){width:26%}td:nth-child(6){width:30%}textarea,input[type=text]{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;padding:6px;font:inherit;font-size:12px}
+    textarea{min-height:62px;resize:vertical}.status{margin-left:10px;font-size:13px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>质检标准配置</h1><span id="status" class="status"></span>
+  <a class="back" href="/">返回中台</a><button id="save" class="btn save">保存并生效</button>
+</header>
+<main>
+  <p class="hint">管理员可随时调整规则启用状态、级别、判定说明和豁免口径。保存会自动备份旧版本并记录修改日志。</p>
+  <div id="content">正在加载质检标准…</div>
+</main>
+<script>
+const state = { standard: null };
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path, body) {
+  const res = await fetch(path, {credentials:"same-origin", headers:{"Content-Type":"application/json"}, method:body?"POST":"GET", body:body?JSON.stringify(body):undefined});
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+function render() {
+  const sheets = state.standard.sheets || {};
+  const root = document.getElementById("content");
+  root.innerHTML = Object.entries(sheets).map(([sheetName, sheet]) => {
+    const rules = sheet.rules || [];
+    return `<h2 class="sheet-title">${esc(sheetName)}（${rules.length}条）</h2>
+      <table data-sheet="${esc(sheetName)}"><thead><tr><th>启用</th><th>级别</th><th>来源行</th><th>规则项</th><th>规则/详细说明</th><th>豁免口径</th></tr></thead><tbody>
+      ${rules.map((r, i) => `<tr data-index="${i}">
+        <td><input type="checkbox" data-key="enabled" ${r.enabled === false ? "" : "checked"}></td>
+        <td><input type="text" data-key="level" value="${esc(r.level || "")}"></td>
+        <td>${esc(r.source_row || r.id || "")}</td>
+        <td>${esc(r.item || r.section || "")}</td>
+        <td><textarea data-key="rule">${esc(r.rule || "")}</textarea><textarea data-key="details">${esc(r.details || "")}</textarea></td>
+        <td><textarea data-key="exemption">${esc(r.exemption || "")}</textarea></td>
+      </tr>`).join("")}</tbody></table>`;
+  }).join("");
+}
+async function load() {
+  try {
+    const data = await api("/api/qc/standard");
+    state.standard = data.standard || {};
+    render();
+  } catch (e) {
+    document.getElementById("content").textContent = `加载失败：${e.message}`;
+  }
+}
+document.getElementById("save").onclick = async () => {
+  const status = document.getElementById("status");
+  try {
+    for (const table of document.querySelectorAll("table[data-sheet]")) {
+      const sheet = state.standard.sheets[table.dataset.sheet];
+      for (const row of table.querySelectorAll("tbody tr")) {
+        const rule = sheet.rules[Number(row.dataset.index)];
+        for (const input of row.querySelectorAll("[data-key]")) {
+          if (input.type === "checkbox") rule.enabled = input.checked;
+          else rule[input.dataset.key] = input.value;
+        }
+      }
+    }
+    const saved = await api("/api/qc/standard", {standard: state.standard});
+    status.textContent = saved.revision
+      ? `已保存并生效 · 扩展规则版本 ${saved.revision}`
+      : "已保存并生效";
+  } catch (e) { status.textContent = `保存失败：${e.message}`; }
+};
+load();
+</script>
+</body>
+</html>

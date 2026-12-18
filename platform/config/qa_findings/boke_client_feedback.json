@@ -1,0 +1,11 @@
+{
+  "id": "boke-client-feedback",
+  "name": "客户反馈与整改发现（示例占位）",
+  "version": "demo",
+  "source": {
+    "type": "manual",
+    "name": "请替换为你们自己的反馈数据"
+  },
+  "scope": ["egg_duck", "speed_rush"],
+  "findings": []
+}

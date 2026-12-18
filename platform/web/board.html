@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>波克双项目质检看板</title>
+  <link rel="stylesheet" href="/static/board.css?v=20261212">
+</head>
+<body>
+  <main class="board-wrap">
+    <section class="board-hero">
+      <div>
+        <span class="eyebrow">QUALITY OPERATIONS · BOKE</span>
+        <h1>双项目质检看板</h1>
+        <p>聚焦甲方真实关注：玩家隐私、账号数据、项目串单、承诺时效、服务闭环和实时错误。</p>
+      </div>
+      <div class="board-controls">
+        <label>项目
+          <select id="board-project">
+            <option value="all">双项目</option>
+            <option value="egg_duck">超能下蛋鸭</option>
+            <option value="speed_rush">一路狂飙</option>
+          </select>
+        </label>
+        <label>范围
+          <select id="board-days">
+            <option value="7">近 7 天</option>
+            <option value="30" selected>近 30 天</option>
+            <option value="90">近 90 天</option>
+          </select>
+        </label>
+        <button id="board-refresh" type="button">刷新</button>
+        <span id="board-generated" class="generated"></span>
+      </div>
+    </section>
+
+    <div id="board-error" class="board-error" hidden></div>
+    <section id="board-kpis" class="kpi-grid"></section>
+
+    <section class="board-grid two">
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>双项目质量对比</h2>
+            <p>不只看均分，同时看红线、复发、回访和实时错误。</p>
+          </div>
+        </header>
+        <div id="project-cards" class="project-cards"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>历史甲方反馈整改台账</h2>
+            <p>来自历史甲方反馈与人工建案，不代表今日实时质检；当前实时问题请看实时质检监控。</p>
+          </div>
+        </header>
+        <div id="status-pipeline" class="status-pipeline"></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>业务风险地图</h2>
+          <p>把质检问题映射到甲方能直接采取行动的业务主题。</p>
+        </div>
+        <span class="legend"><i class="dot red"></i>红线 <i class="dot amber"></i>复发</span>
+      </header>
+      <div id="risk-lanes" class="risk-lanes"></div>
+    </section>
+
+    <section class="board-grid queue-grid">
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>优先处理队列</h2>
+            <p>按红线等级、未闭环状态和复发次数排序。</p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>等级</th>
+                <th>项目</th>
+                <th>业务问题</th>
+                <th>复发</th>
+                <th>状态</th>
+                <th>负责人</th>
+              </tr>
+            </thead>
+            <tbody id="priority-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>实时草稿错误</h2>
+            <p>同一问题单日达到 3 条会触发飞书聚集预警。</p>
+          </div>
+        </header>
+        <div id="realtime-list" class="realtime-list"></div>
+      </article>
+    </section>
+
+    <section class="board-grid two bottom-grid">
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>高频实时错误</h2>
+            <p>插件草稿检查发现的问题点分布。</p>
+          </div>
+        </header>
+        <div id="issue-bars" class="bar-list"></div>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <div>
+            <h2>历史规则草案</h2>
+            <p>来自历史已建质检事件的规则草案；未审批内容不会自动生效。</p>
+          </div>
+        </header>
+        <div id="rule-drafts" class="rule-list"></div>
+      </article>
+    </section>
+
+    <div class="board-note">
+      历史整改台账来自甲方反馈与人工建案；实时质检事件单独统计。问题数量代表风险信号，研发根因仍以后台日志核实为准。
+    </div>
+  </main>
+  <script src="/static/board.js?v=20261212"></script>
+</body>
+</html>

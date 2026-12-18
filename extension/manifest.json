@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "客服辅助助手",
+  "version": "0.8.25",
+  "description": "只读采集顾客消息与图片作为质检证据，在发送前和发送后检查客服回复。",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.udesk.cn/*",
+    "https://*.qiyukf.com/*",
+    "https://*.qiyukf.net/*",
+    "http://127.0.0.1:8767/*",
+    "http://localhost:8767/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://boke.udesk.cn/*",
+        "https://bokecs.qiyukf.com/*"
+      ],
+      "js": [
+        "content/page-context.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://boke.udesk.cn/*",
+        "https://bokecs.qiyukf.com/*"
+      ],
+      "js": [
+        "shared/site-policy.js",
+        "shared/message-text.js",
+        "shared/context-memory.js",
+        "data/qa-config.js",
+        "data/deployment-config.js",
+        "shared/qa-engine.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "action": {
+    "default_title": "打开客服辅助助手"
+  }
+}
