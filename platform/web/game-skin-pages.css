@@ -1,6 +1,6 @@
 @import url("palette.css");
 body > header,header.hero,body .board-hero{background:#121418;color:var(--ink)}
-body .board-hero{background:linear-gradient(90deg,#111319 10%,#10111477),url(race.webp) center 47%/cover}
+body .board-hero{background:linear-gradient(90deg,#111319 10%,#10111477),url(track.webp) center 31%/cover}
 body .board-hero::after{display:none}
 body table,body table :is(td,th),body .card{background:var(--panel);color:var(--ink);border-color:var(--line)}
 body table th{background:#24272e;color:var(--amber)}

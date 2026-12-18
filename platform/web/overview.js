@@ -1,7 +1,7 @@
 // The monitor counts detected risks. Only the review API returns formal decisions.
-function projectOptions(select, names) {
+function projectOptions(select, names, label = "全部项目") {
   const value = select.value;
-  select.replaceChildren(new Option("全部项目", ""));
+  select.replaceChildren(new Option(label, ""));
   for (const name of new Set([...names, value].filter(Boolean))) {
     select.add(new Option(name, name));
   }
@@ -62,6 +62,12 @@ async function loadOverview() {
   ]);
   if (id !== dashRequest) return;
   const counts = review.value?.summary?.counts;
+  const pending = (counts?.pending || 0) + (counts?.appealed || 0);
+  const bell = $("#dashBell");
+  bell.hidden = !can("qa.review");
+  bell.classList.toggle("has-tasks", pending > 0);
+  bell.title = counts ? "近 7 天待处理 " + pending + " 条" : "查看复核队列";
+  bell.setAttribute("aria-label", bell.title);
   $("#tasks").innerHTML = counts ? [
     ["pending", "待人工复核", "◎"], ["appealed", "待处理申诉", "⚖"],
     ["confirmed", "已确认", "✓"], ["dismissed", "判为误报", "⊘"],
@@ -74,7 +80,7 @@ async function loadOverview() {
     return;
   }
   const { series, totals, by_level, recent, projects } = risks.value;
-  projectOptions($("#dashProject"), ["超能下蛋鸭","一路狂飙", ...projects]);
+  projectOptions($("#dashProject"), ["超能下蛋鸭","一路狂飙", ...projects], "项目筛选");
   $("#raceSubtitle").textContent = params.get("project") || "超能下蛋鸭　 /　 一路狂飙";
   const high = by_level.find(row => row.level === "A")?.count || 0;
   $("#dashKpis").innerHTML = [
@@ -114,13 +120,16 @@ function bindOverview() {
     $$(".mode-tab").forEach(el => el.classList.toggle("active",el.dataset.monitorMode === "sent"));
     switchView("monitor");
   };
+  $("#dashBell").onclick = () => openQueue("actionable");
   $("#tasks").onclick = e => {
     const button = e.target.closest("[data-queue]");
-    if (!button) return;
+    if (button) openQueue(button.dataset.queue);
+  };
+  function openQueue(status) {
     $("#reviewDays").value = "7";
     $("#reviewQueue").replaceChildren();
     $("#reviewAgent").value = $("#reviewProject").value = $("#quality-review-level").value = "";
-    $("#quality-review-status").value = button.dataset.queue;
+    $("#quality-review-status").value = status;
     S.reviewOffset = 0;
     switchView("insights");
     $("#view-insights").scrollTop = 0;
