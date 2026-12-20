@@ -177,6 +177,25 @@ SERVICE_REPLY_CUE_RE = re.compile(
     r"这边|已|会|可以|不能|无法|需要|建议|核实|查询|处理|稍等|"
     r"稍后|麻烦|辛苦|祝|不客气|欢迎|再见"
 )
+SHORT_ANSWER_CUE_RE = re.compile(
+    r"^(?:对|是|不|没|会|可以|需要|支持|禁止|已|未|好|行|要|请|稍等|嗯)|"
+    r"(?:不对|不能|不行|不支持|不可以|没有|已经|需要|禁止)"
+)
+
+
+def _topic_overlap(customer_text: str, draft: str) -> bool:
+    """Whether a progress reply shares a content term with the customer text."""
+    customer = re.sub(r"[\W_]+", "", str(customer_text or ""), flags=re.UNICODE)
+    reply = re.sub(r"[\W_]+", "", str(draft or ""), flags=re.UNICODE)
+    if len(customer) < 2 or len(reply) < 2:
+        return False
+    terms = {
+        reply[index:index + 2]
+        for index in range(len(reply) - 1)
+        if re.fullmatch(r"[\u4e00-\u9fff]{2}", reply[index:index + 2])
+    }
+    stop = {"关于", "这个", "那个", "这边", "问题", "可以", "会尽", "尽快", "项目"}
+    return any(term in customer for term in terms - stop)
 
 
 def load_service_voice() -> dict:
@@ -385,14 +404,17 @@ def _filter_unsupported_semantic_issues(
             continue
         if rule in {"intent-mismatch", "missing-fact", "duplicate-guidance"}:
             if (
-                len(compact_draft) < 6
-                or NOTE_STYLE_DRAFT_RE.search(compact_draft)
+                NOTE_STYLE_DRAFT_RE.search(compact_draft)
                 or COURTESY_CLOSING_RE.search(draft)
-                or PROGRESS_OR_RESULT_REPLY_RE.search(draft)
+                or (
+                    PROGRESS_OR_RESULT_REPLY_RE.search(draft)
+                    and _topic_overlap(customer_text, draft)
+                )
                 or URL_ONLY_DRAFT_RE.search(str(draft or "").strip())
                 or (
-                    not SERVICE_REPLY_CUE_RE.search(draft)
-                    and len(compact_draft) < 24
+                    not SHORT_ANSWER_CUE_RE.search(compact_draft)
+                    and not SERVICE_REPLY_CUE_RE.search(draft)
+                    and len(compact_draft) <= 12
                 )
                 or (
                     str(draft or "").strip().endswith(("?", "？"))

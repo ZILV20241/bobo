@@ -453,6 +453,45 @@ class SemanticPrecisionTests(unittest.TestCase):
             )
             self.assertEqual(result["issues"], [], draft)
 
+    def test_short_real_answer_and_unrelated_progress_are_still_flagged(self):
+        short_answer = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "intent-mismatch",
+                    "顾客询问能否退款，草稿只回复“不对”。",
+                    "能不能退款",
+                    evidence="不对",
+                )
+            ]),
+            customer_text="这个能不能退款",
+            draft="不对",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(
+            [item["rule"] for item in short_answer["issues"]],
+            ["intent-mismatch"],
+        )
+
+        unrelated_progress = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "intent-mismatch",
+                    "顾客要求退款，草稿只回答闪退卡顿的修复进度。",
+                    "我要退款",
+                    evidence="关于闪退卡顿问题会尽快修复",
+                )
+            ]),
+            customer_text="这笔充值我要退款",
+            draft="关于闪退卡顿问题会尽快修复",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(
+            [item["rule"] for item in unrelated_progress["issues"]],
+            ["intent-mismatch"],
+        )
+
     def test_empathy_repetition_is_not_duplicate_guidance(self):
         result = copilot.analyze_draft(
             IssueLLM([
