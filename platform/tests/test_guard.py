@@ -124,6 +124,35 @@ class GuardTests(unittest.TestCase):
                 self.assertEqual(closed["status"], "closed")
                 self.assertEqual(followups.count_open(session_id="s1"), 0)
 
+    def test_other_game_keyword_from_history_is_not_a_recurring_a_alarm(self):
+        result = guard.check(
+            {
+                "project": "",
+                "stage": "send",
+                "customer_text": "之前咨询过爆炒江湖，现在这个号怎么找回",
+                "draft": "感谢大大理解，请稍等。",
+            },
+            persist=False,
+        )
+        self.assertNotIn(
+            "PROJECT_MISMATCH",
+            [item["code"] for item in result["issues"]],
+        )
+
+        screenshot = guard.check(
+            {
+                "project": "egg_duck",
+                "stage": "send",
+                "screenshot_text": "爆炒江湖 主厨大人 申诉界面",
+                "draft": "您好，请提供账号。",
+            },
+            persist=False,
+        )
+        self.assertIn(
+            "PROJECT_MISMATCH",
+            [item["code"] for item in screenshot["issues"]],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

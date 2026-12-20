@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "客服辅助助手",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "只读采集顾客消息与图片作为质检证据，在发送前和发送后检查客服回复。",
   "minimum_chrome_version": "114",
   "permissions": [

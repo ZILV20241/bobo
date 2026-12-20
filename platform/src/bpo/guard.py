@@ -112,10 +112,20 @@ def check(payload: dict, *, persist: bool = True) -> dict:
     detected = _project_hits(screenshot_text + "\n" + customer_text, mapping)
     if project and detected and project not in detected:
         add("guard-project-mismatch", f"当前项目={project}，证据识别项目={sorted(detected)}")
-    compact_evidence = re.sub(r"\s+", "", screenshot_text + customer_text)
+    # Only treat another game's name as a project mismatch when the current
+    # project is confidently known, and the other-game keyword is in the
+    # current evidence/reply (not merely lingering in older customer history).
+    compact_screenshot = re.sub(r"\s+", "", screenshot_text)
+    compact_draft = re.sub(r"\s+", "", draft)
+    scope = set(rules_cfg.get("project_scope", []))
+    known_project = project in scope or project in {"超能下蛋鸭", "一路狂飙"}
     forbidden = [
         word for word in rules_cfg.get("non_project_keywords", [])
-        if re.sub(r"\s+", "", word) in compact_evidence
+        if known_project
+        and (
+            re.sub(r"\s+", "", word) in compact_screenshot
+            or re.sub(r"\s+", "", word) in compact_draft
+        )
     ]
     if forbidden:
         add("guard-project-mismatch", "出现非本项目关键词：" + "、".join(forbidden))

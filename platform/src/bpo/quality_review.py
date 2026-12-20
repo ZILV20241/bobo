@@ -327,6 +327,60 @@ def summary(days: int = 7) -> dict:
     return _summarize(_base_findings(days=days), days)
 
 
+def confirmed_period_summary(start: datetime, end: datetime) -> dict:
+    """Build a Feishu report summary from formal, QA-confirmed results only."""
+    start = (start if start.tzinfo else start.astimezone()).astimezone()
+    end = (end if end.tzinfo else end.astimezone()).astimezone()
+    confirmed = []
+    for item in _base_findings(days=90):
+        if item.get("status") not in {
+            "confirmed",
+            "appealed",
+            "appeal_rejected",
+        }:
+            continue
+        decided = _parse_time(item.get("decided_at"))
+        if decided is None:
+            continue
+        decided = decided.astimezone()
+        if start <= decided < end:
+            confirmed.append(item)
+    levels = Counter(str(item.get("final_level") or "C") for item in confirmed)
+    agents = Counter(item.get("agent") or "未识别坐席" for item in confirmed)
+    issues = Counter(item.get("issue_name") or "质检规则命中" for item in confirmed)
+    categories = Counter(item.get("category") or "其他" for item in confirmed)
+    events = {
+        str(item.get("event_id") or item.get("finding_key") or "")
+        for item in confirmed
+    }
+    return {
+        "events": len(events),
+        "issues": len(confirmed),
+        "typos": sum(
+            "错别字" in str(item.get("category") or "")
+            or "typo" in str(item.get("issue_id") or "")
+            for item in confirmed
+        ),
+        "agents": len(agents),
+        "levels": {
+            level: levels.get(level, 0) for level in ("A", "B", "C")
+        },
+        "by_agent": [
+            {"agent": name, "count": count}
+            for name, count in agents.most_common()
+        ],
+        "by_issue": [
+            {"name": name, "count": count}
+            for name, count in issues.most_common()
+        ],
+        "by_category": [
+            {"category": name, "count": count}
+            for name, count in categories.most_common()
+        ],
+        "confirmed_only": True,
+    }
+
+
 def _summarize(findings: list[dict], days: int) -> dict:
     counts = Counter(item["status"] for item in findings)
     by_agent: dict[str, dict] = {}

@@ -321,6 +321,110 @@ class SemanticPrecisionTests(unittest.TestCase):
             ["overpromise"],
         )
 
+    def test_closing_courtesy_is_not_intent_mismatch(self):
+        result = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "intent-mismatch",
+                    "顾客询问忘记密码找回，草稿没有回应。",
+                    "忘记密码找回",
+                    evidence="大大还有其他问题需要咨询吗，辛苦您给个好评",
+                )
+            ]),
+            customer_text="我忘记密码找回了，怎么处理",
+            draft=(
+                "大大还有其他问题需要咨询吗，如果没有其他需要咨询的，"
+                "很高兴为您服务，辛苦您给个好评，鼓励一下"
+            ),
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(result["issues"], [])
+
+    def test_progress_reply_about_known_issue_is_not_intent_mismatch(self):
+        result = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "intent-mismatch",
+                    "草稿没有回应顾客问题。",
+                    "闪退卡顿",
+                    evidence="宝子这边闪退卡顿问题会尽快修复",
+                )
+            ]),
+            customer_text="我这边一直闪退卡顿",
+            draft="宝子这边闪退卡顿问题会尽快修复",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(result["issues"], [])
+
+    def test_routine_reply_window_is_not_overpromise(self):
+        result = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "overpromise",
+                    "草稿给出了具体回复时限。",
+                    "什么时候回复",
+                    evidence="将在3个工作日内给您邮件回复",
+                )
+            ]),
+            customer_text="提交申请后什么时候回复我",
+            draft="是的大大，在您提交申请后，将在3个工作日内给您邮件回复",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(result["issues"], [])
+
+    def test_incomplete_or_pedantic_wording_is_filtered(self):
+        incomplete = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "wording",
+                    "草稿表述不清。",
+                    "咨询",
+                    evidence="您的sh",
+                )
+            ]),
+            customer_text="咨询一下",
+            draft="您的sh",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(incomplete["issues"], [])
+
+        pedantic = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "wording",
+                    "“已经领取过了之后然后就”重复累赘，语序和搭配不顺，建议精简。",
+                    "领取过了",
+                    evidence="已经领取过了之后然后就开启下一轮",
+                )
+            ]),
+            customer_text="奖励领取过了吗",
+            draft="查询250抽的奖励已经领取过了之后然后就开启下一轮的累计奖励了，并无异常呢",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(pedantic["issues"], [])
+
+    def test_short_or_note_like_draft_is_not_intent_mismatch(self):
+        for draft in ("概率", "询问活动时间"):
+            result = copilot.analyze_draft(
+                IssueLLM([
+                    semantic_issue(
+                        "intent-mismatch",
+                        "草稿没有回答问题。",
+                        "活动时间",
+                    )
+                ]),
+                customer_text="活动时间是什么时候",
+                draft=draft,
+                history=[],
+                knowledge_hits=[],
+            )
+            self.assertEqual(result["issues"], [], draft)
+
 
 if __name__ == "__main__":
     unittest.main()

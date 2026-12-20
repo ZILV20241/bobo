@@ -49,7 +49,7 @@ from bpo.voc_reports import CustomerVoiceReportScheduler  # noqa: E402
 WEB_DIR = os.path.join(HERE, "web")
 BOARD_PATH = os.path.join(config.OUT_DIR, "看板.html")
 EXTENSION_DOWNLOAD = os.path.join(
-    HERE, "downloads", "boke-ai-copilot-extension-v0.9.2.zip"
+    HERE, "downloads", "boke-ai-copilot-extension-v0.9.3.zip"
 )
 EXTENSION_FILENAME = os.path.basename(EXTENSION_DOWNLOAD)
 EXTENSION_VERSION = EXTENSION_FILENAME.replace(
@@ -68,8 +68,16 @@ MONITOR = realtime_monitor.RealtimeMonitor()
 BUYER_ALERTS = buyer_problem_alerts.BuyerProblemAlerts()
 AGENT_METRICS = agent_metrics.AgentMetricsMonitor()
 FEISHU = FeishuNotifier(bot_sender=feishu_bot.send_card_to_default_chat)
-FEISHU_REPORTS = FeishuReportScheduler(MONITOR, FEISHU)
-DUAL_REPORTS = DualQcReportScheduler(MONITOR, FEISHU)
+FEISHU_REPORTS = FeishuReportScheduler(
+    MONITOR,
+    FEISHU,
+    summary_provider=quality_review.confirmed_period_summary,
+)
+DUAL_REPORTS = DualQcReportScheduler(
+    MONITOR,
+    FEISHU,
+    confirmed_sent_provider=quality_review.confirmed_period_summary,
+)
 # Disabled until metrics are rebuilt on authoritative platform user/session
 # identities and workforce exports. Do not broadcast provisional DOM metrics.
 BUYER_ALERT_BROADCAST_ENABLED = False

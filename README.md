@@ -2,7 +2,7 @@
 
 这是一个本地部署的客服质检系统，由 **Chrome / Edge 浏览器扩展** 和 **Python 本地中台** 两部分组成。系统对接 UDesk 与七鱼工作台，用于质检和运营分析。客服可以手动确认替换草稿内的错字，插件不会自动向顾客发消息。
 
-**0.9.2 测试版** · [管理端离线预览](preview/BOBO.html) · [Windows 插件联调包](preview/BOBO-Plugin-0.9.2.zip) · [运行和验证说明](preview/README.md)
+**0.9.3 测试版** · [管理端离线预览](preview/BOBO.html) · [Windows 插件联调包](preview/BOBO-Plugin-0.9.3.zip) · [运行和验证说明](preview/README.md)
 
 只想看界面时，下载上面的 HTML 文件，用 Edge 或 Chrome 双击打开即可。页面使用模拟数据，顶部可切换管理和员工视角。
 

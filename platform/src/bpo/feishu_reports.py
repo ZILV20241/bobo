@@ -109,9 +109,11 @@ class FeishuReportScheduler:
         daily_hour: int | None = None,
         poll_seconds: int = 20,
         start_worker: bool = True,
+        summary_provider=None,
     ):
         self.monitor = monitor
         self.notifier = notifier
+        self.summary_provider = summary_provider
         self.state_path = state_path or os.getenv(
             "BPO_FEISHU_REPORT_STATE",
             os.path.join(config.DATA_DIR, "feishu_report_state.json"),
@@ -218,7 +220,8 @@ class FeishuReportScheduler:
             return True
 
     def send_period(self, kind: str, start: datetime, end: datetime) -> bool:
-        summary = self.monitor.period_summary(start, end)
+        provider = self.summary_provider or self.monitor.period_summary
+        summary = provider(start, end)
         card = build_summary_card(kind, summary, start, end)
         return self.notifier.send_card_now(card, retries=3)
 
@@ -267,9 +270,11 @@ class DualQcReportScheduler:
         report_hour: int | None = None,
         poll_seconds: int = 20,
         start_worker: bool = True,
+        confirmed_sent_provider=None,
     ):
         self.monitor = monitor
         self.notifier = notifier
+        self.confirmed_sent_provider = confirmed_sent_provider
         self.state_path = state_path or os.getenv(
             "BPO_DUAL_REPORT_STATE",
             os.path.join(config.DATA_DIR, "qc_dual_report_state.json"),
@@ -366,11 +371,14 @@ class DualQcReportScheduler:
                 if self._state.get(state_key) == day_key:
                     continue
             try:
-                summary = self.monitor.period_summary(
-                    start,
-                    now,
-                    state=variant,
-                )
+                if variant == "sent" and self.confirmed_sent_provider:
+                    summary = self.confirmed_sent_provider(start, now)
+                else:
+                    summary = self.monitor.period_summary(
+                        start,
+                        now,
+                        state=variant,
+                    )
                 card = build_dual_report_card(variant, summary, start, now)
                 if self.notifier.send_card_now(card, retries=3):
                     with self._lock:

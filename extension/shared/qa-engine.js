@@ -399,7 +399,7 @@
                 start,
                 start + String(match[0] || "").length,
               );
-              return /理解|不好受|失望|别担心|别着急|别灰心|加油|好运|努力|支持|抱歉|困扰|不开心|难过/.test(
+              return /理解|不好受|失望|别担心|别着急|别灰心|加油|好运|努力|支持|抱歉|困扰|不开心|难过|不好的感受|无奈|愧疚|心情|感受|不痛快|辛苦|可惜|心疼|委屈/.test(
                 sentence,
               );
             });
@@ -461,9 +461,11 @@
         customerText,
         this.config.rules.empathy.customerNegativeTerms,
       );
-      const hasEmpathy = Boolean(
-        includesAny(text, this.config.rules.empathy.empathyCues),
-      );
+      const hasEmpathy =
+        Boolean(includesAny(text, this.config.rules.empathy.empathyCues)) ||
+        /理解|抱歉|对不起|感受|心情|不好受|心疼|愧疚|难受|委屈|不痛快|可惜|添麻烦|冒犯/.test(
+          text,
+        );
       if (negativeTrigger && !hasEmpathy) {
         const severeNegative = /投诉|报警|消协|12315|媒体|退款/.test(customerText);
         addIssue({

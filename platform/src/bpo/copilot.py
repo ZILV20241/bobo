@@ -94,7 +94,8 @@ SHORT_SERVICE_REPLY_RE = re.compile(
     r"(?:[，,~～。！!]?(?:大大|宝子|亲|您)?)*[。！!~～]*"
 )
 PEDANTIC_WORDING_RE = re.compile(
-    r"称呼置于句末|语气词|口语化|“?是嘛”?.{0,8}(?:搭配|自然)|不够自然"
+    r"称呼置于句末|语气词|口语化|“?是嘛”?.{0,8}(?:搭配|自然)|不够自然|"
+    r"重复累赘|累赘|冗余|语序.{0,6}不顺|搭配.{0,6}不顺"
 )
 EMPATHY_DUPLICATE_CLAIM_RE = re.compile(
     r"共情重复|道歉.{0,4}(?:重复|堆叠)|抱歉.{0,6}(?:重复|堆叠)|安抚.{0,4}重复"
@@ -137,6 +138,27 @@ STRONG_PROMISE_RE = re.compile(
     r"一定(?:到账|发放|恢复|补发)|肯定(?:到账|发放|恢复|补发)|"
     r"第一时间通知|后续一定通知|保证.{0,8}(?:处理|完成|到账)"
 )
+COURTESY_CLOSING_RE = re.compile(
+    r"还有(?:其他|别的|什么).{0,10}(?:问题|需要|可以)?(?:咨询|咨询吗|吗)?|"
+    r"如果(?:没有|没).{0,12}(?:咨询|问题).{0,12}(?:很高兴|感谢|祝)|"
+    r"请.{0,8}(?:评价|好评)|辛苦.{0,10}(?:好评|评价)|"
+    r"感谢(?:您|大大|宝子)?.{0,6}(?:理解|支持|耐心|信任)|"
+    r"祝(?:您|大大|宝子)?.{0,8}(?:游戏愉快|生活愉快|玩得开心)|"
+    r"不客气|欢迎(?:再次)?咨询|再见"
+)
+PROGRESS_OR_RESULT_REPLY_RE = re.compile(
+    r"(?:关于|这边|已|目前|系统|项目组|团队|工作人员|为您).{0,24}"
+    r"(?:核实|查询|确认|反馈|记录|处理|修复|优化)|"
+    r"(?:会|将|已|正在|后续).{0,8}(?:尽快|继续|及时).{0,8}"
+    r"(?:修复|处理|反馈|优化|公告|通知)|"
+    r"(?:尽快|及时)(?:修复|处理|反馈|优化)"
+)
+ROUTINE_REPLY_WINDOW_RE = re.compile(
+    r"\d+\s*(?:[-~—至到]\s*\d+\s*)?(?:个)?(?:工作日|小时|分钟|天)"
+    r"[^。；;！!？?\n]{0,16}(?:回复|答复|通知|联系|邮件)"
+)
+NOTE_STYLE_DRAFT_RE = re.compile(r"^(?:询问|咨询|问一下|问下)")
+INCOMPLETE_DRAFT_RE = re.compile(r"[A-Za-z]+$")
 
 
 def load_service_voice() -> dict:
@@ -321,10 +343,15 @@ def _filter_unsupported_semantic_issues(
         message = str(raw.get("message") or "")
 
         if rule == "wording":
+            if INCOMPLETE_DRAFT_RE.search(str(draft or "").strip()):
+                continue
+            if len(compact_draft) < 6:
+                continue
             if SHORT_SERVICE_REPLY_RE.fullmatch(compact_draft):
                 continue
             if PEDANTIC_WORDING_RE.search(message) and not re.search(
-                r"漏字|缺字|语序|无法理解|表意相反|指代不明",
+                r"漏字|缺字|错字|语序(?:混乱|错误|颠倒|不通)|"
+                r"无法理解|表意相反|指代不明|读不通|看不懂",
                 message,
             ):
                 continue
@@ -333,7 +360,13 @@ def _filter_unsupported_semantic_issues(
         ):
             continue
         if rule in {"intent-mismatch", "missing-fact", "duplicate-guidance"}:
-            if _is_holding_or_clarifying_reply(draft):
+            if (
+                len(compact_draft) < 5
+                or NOTE_STYLE_DRAFT_RE.search(compact_draft)
+                or COURTESY_CLOSING_RE.search(draft)
+                or PROGRESS_OR_RESULT_REPLY_RE.search(draft)
+                or _is_holding_or_clarifying_reply(draft)
+            ):
                 continue
         if rule == "empathy-missing" and EMPATHY_CUE_RE.search(draft):
             continue
@@ -341,6 +374,12 @@ def _filter_unsupported_semantic_issues(
             rule == "overpromise"
             and re.search(r"绝对|肯定|一定", draft)
             and re.search(r"绝对|肯定|一定", message)
+            and not STRONG_PROMISE_RE.search(draft)
+        ):
+            continue
+        if (
+            rule == "overpromise"
+            and ROUTINE_REPLY_WINDOW_RE.search(draft)
             and not STRONG_PROMISE_RE.search(draft)
         ):
             continue

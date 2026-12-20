@@ -240,3 +240,22 @@ test("明确致歉和理解心情时不再判无安抚", () => {
   });
   assert.ok(!issueIds(result).includes("empathy:missing"));
 });
+
+test("安抚语境中的肯定和可惜不当作极限词或无安抚", () => {
+  const result = analyze(
+    "看到您在游戏里有不好的感受，我就知道您肯定遇到了让人无奈的情况，好好的游玩兴致被影响，我心里也特别愧疚。",
+    {
+      previousMessages: [{ role: "customer", text: "这游戏真的很垃圾。" }],
+    },
+  );
+  assert.ok(!issueIds(result).includes("extreme:肯定"));
+  assert.ok(!issueIds(result).includes("empathy:missing"));
+
+  const gentle = analyze(
+    "账号也是您花费了心血和精力的，如果放弃也是比较可惜的，希望您可以再多多游玩呢。",
+    {
+      previousMessages: [{ role: "customer", text: "垃圾游戏，不想玩了。" }],
+    },
+  );
+  assert.ok(!issueIds(gentle).includes("empathy:missing"));
+});
