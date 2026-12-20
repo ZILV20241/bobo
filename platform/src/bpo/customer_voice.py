@@ -732,3 +732,44 @@ def export_csv(grain: str = "day", project: str = "all",
             item["total"], item["qiyu"], item["udesk"], item["negative"], item["alarms"],
         )))
     return "\n".join(lines) + "\n"
+
+
+def service_report(project: str, days: int = 7, today: date | None = None) -> dict:
+    """A single project's completed calendar days. Never return raw rows or evidence."""
+    if project not in PROJECTS or days not in (7, 30):
+        raise ValueError("无效的项目或周期")
+    today = today or date.today()
+    rows = _filter_rows(_load()["rows"], project, "", (today - timedelta(days=1)).isoformat())
+
+    def period(end):
+        start = end - timedelta(days=days)
+        subset = [row for row in rows if start.isoformat() <= row["date"] < end.isoformat()]
+        summary = _period_summary(subset)
+        rated = summary["rated"]
+        summary.update(
+            start=start.isoformat(), end=(end - timedelta(days=1)).isoformat(),
+            covered_days=len({row["date"] for row in subset}),
+            satisfaction=round(summary["rated_satisfied"] / rated * 100, 1) if rated else None,
+            resolution_samples=sum(row["platform"] == "qiyu" and row["first_resolved"] in {"是", "否"}
+                                   for row in subset),
+        )
+        for key, denominator in (("alarm_rate", "sessions"), ("negative_rate", "udesk")):
+            if not summary[denominator]:
+                summary[key] = None
+        return subset, summary
+
+    current, summary = period(today)
+    _, previous = period(today - timedelta(days=days))
+    issues = _issue_rows(current, project, {})
+    # Titles, impact and suggested decisions come from the curated taxonomy.
+    # No action owners, notes, chat excerpts or historical examples are included.
+    return {
+        "project": project, "name": PROJECTS[project]["name"], "days": days,
+        "latest": max((row["date"] for row in rows), default=""),
+        "current": summary, "previous": previous,
+        "trend": [{"date": day, "sessions": count} for day, count in
+                  sorted(Counter(row["date"] for row in current).items())],
+        "decisions": [{key: item[key] for key in
+                       ("title", "priority", "sessions", "share", "impact", "action")}
+                      for item in issues[:5]],
+    }

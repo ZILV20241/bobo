@@ -2534,6 +2534,13 @@
     publishPageState();
   }
 
+  function currentWait() {
+    const tracker = state.responseTracker;
+    if (!tracker?.pendingSince || tracker.identity !== state.currentConversationIdentity ||
+        !state.lastContextRoot?.isConnected || !state.site?.enabled) return null;
+    return { since: tracker.pendingSince, first: !tracker.firstResponseRecorded };
+  }
+
   function publishPageState() {
     if (!globalThis.chrome?.runtime?.id) {
       return;
@@ -2542,6 +2549,7 @@
       type: "QA_PAGE_STATE",
       payload: {
         result: state.lastResult,
+        wait: currentWait(),
         conversationKey: currentStableConversationKey(),
         conversationIdentity: state.currentConversationIdentity,
         contextSignature: customerContextSignature(),
@@ -3255,6 +3263,7 @@
       state.previousReplies = [];
       state.conversationMemory.resetActive();
       state.lastContextRoot = null;
+      state.responseTracker = null;
       state.currentConversationIdentity = "";
       state.manualState.reportCompleted = false;
       reportedCheckbox.checked = false;
@@ -3305,6 +3314,7 @@
         sendResponse({
           ok: true,
           result: state.lastResult,
+          wait: currentWait(),
           conversationKey: currentStableConversationKey(),
           conversationIdentity: state.currentConversationIdentity,
           conversationMemoryId: state.responseTracker?.memoryId || "",

@@ -391,3 +391,52 @@ body .view .qa-review-form textarea{line-height:1.7;min-height:96px}
 body .view table.reception-agents-table :is(th,td){padding:10px 8px;vertical-align:middle}
 .reception-agents-table td em{display:block;font-size:12px}
 @media(max-width:1300px){.reception-board-panels{grid-template-columns:minmax(0,1fr)}}
+/* Role-specific worklists and the printable project report. */
+#priorities,.report-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#priorities button,.report-grid article{display:grid;gap:6px;text-align:left;background:var(--panel);color:var(--ink);padding:16px 20px;border:0;border-right:1px solid var(--line)}
+#priorities button:hover{background:#293647}
+#priorities button:focus-visible{outline-offset:-3px}
+#priorities strong,.report-grid strong{font-size:26px;line-height:1.2}
+#priorities small,#serviceReport small,.decision-line p{font-size:13px;color:var(--muted)}
+#priorities .urgent strong{color:var(--red)}
+#priorities .warn strong,.sample-note,.coach-list strong{color:var(--amber)}
+#priorities .coach strong{color:var(--blue)}
+#personalPlan{margin-bottom:18px}
+.coach-list{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:18px 22px}
+.coach-list article{flex:1 1 245px;min-width:0;overflow-wrap:anywhere}
+.coach-list p{white-space:pre-line;margin:6px 0}
+#personalFilters{display:flex;flex-wrap:wrap;padding:8px 16px;border:0;border-top:1px solid var(--line);border-radius:0}
+#serviceReport{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.report-intro{border-left:3px solid var(--amber);padding-left:18px}
+.report-intro h2{font-size:22px;margin:0 0 4px}
+.report-intro p,.decision-line p{margin:5px 0}
+.report-grid{overflow:hidden;border:1px solid var(--line);border-radius:14px}
+.report-bars{display:flex;align-items:end;gap:8px;padding:20px;overflow:auto}
+.report-bars div{display:grid;flex:1;justify-items:center;gap:6px;font-size:13px;min-width:32px}
+.report-bars i{width:75%;max-width:54px;border-radius:5px 5px 0 0;background:linear-gradient(#ffd28a,#ce8940)}
+.decision-line{display:grid;grid-template-columns:1fr 1fr 1.3fr;padding:18px 22px;gap:18px;align-items:center;border-top:1px solid var(--line)}
+#serviceReport .decision-line div:last-child p{color:var(--ink);font-size:15px}
+body:is([data-role=client_egg],[data-role=client_speed]) .tabs :is(.nav-caption,.nav-link){display:none}
+@media(max-width:1060px){
+ #priorities,.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #priorities button:last-child,.report-grid article:last-child{grid-column:1/-1}
+ .decision-line{grid-template-columns:1fr;gap:6px}
+}
+@media print{
+ body:has(#view-report:not([hidden])){--bg:white;--panel:white;--ink:black;--muted:#374151;--amber:#724812;--line:#bbc1ca;overflow:visible;height:auto}
+ body:has(#view-report:not([hidden])) :is(.sidebar,.studio-head .monitor-filters){display:none}
+ #view-report.view{position:static;height:auto;overflow:visible;padding:0}
+ .report-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .report-grid article:last-child{grid-column:auto}
+ .report-grid article,.decision-line{padding:8px}
+ .report-grid strong{font-size:20px}
+ .report-bars{padding:10px;gap:2px;overflow:visible}
+ .report-bars div,.report-bars small{min-width:0;font-size:9px!important}
+ .report-bars i{print-color-adjust:exact}
+ .decision-line{grid-template-columns:1fr 1fr 1.3fr;break-inside:avoid}
+ #serviceReport .panel{overflow:visible}
+}
+.service-today{display:flex;gap:12px 24px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);background:#202b39;padding:14px 20px;color:#d9e5f1}
+.service-today strong,.service-today b{color:#fff}
+.service-today small{color:#bdcee2;margin-left:auto;font-size:13px}
+#myToday{margin-bottom:18px}

@@ -352,6 +352,8 @@ def _summarize(findings: list[dict], days: int) -> dict:
         name, count = names.most_common(1)[0]
         if count > 1:
             by_agent[agent]["recurring"] = {"name": name, "count": count}
+    pending = [row for row in findings if row["status"] == "pending"]
+    oldest = min((dt for row in pending if (dt := _parse_time(row["received_at"]))), default=None)
     agents = sorted(
         by_agent.values(),
         key=lambda row: (-row["deduction"], -row["pending"], row["agent"]),
@@ -360,6 +362,11 @@ def _summarize(findings: list[dict], days: int) -> dict:
         "ok": True,
         "days": days,
         "total": len(findings),
+        "attention": {
+            "pending_a": sum(row["ai_level"] == "A" for row in pending),
+            "slow": sum(row["issue_id"] == "metric:response-severe" for row in pending),
+            "oldest_pending": oldest.isoformat() if oldest else "",
+        },
         "counts": {
             key: counts.get(key, 0) for key in STATUS_LABELS
         },
@@ -393,6 +400,16 @@ def list_queue(
             item for item in findings
             if item["status"] in {"pending", "appealed"}
         ]
+    elif status == "slow":
+        findings = [row for row in findings if row["status"] == "pending"
+                    and row["issue_id"] == "metric:response-severe"]
+    elif status == "oldest":
+        findings = [row for row in findings if row["status"] == "pending"]
+    elif status == "recurring":
+        findings = [row for row in findings if row["status"] in {"confirmed", "appeal_rejected"}
+                    and row["agent"] != "未识别坐席"]
+        repeats = Counter((row["agent"], row["issue_name"]) for row in findings)
+        findings = [row for row in findings if repeats[row["agent"], row["issue_name"]] > 1]
     elif status:
         findings = [item for item in findings if item["status"] == status]
     if level:
@@ -412,6 +429,8 @@ def list_queue(
             str(item.get("received_at") or ""),
         )
     )
+    if status == "oldest":
+        findings.sort(key=lambda row: _parse_time(row["received_at"]) or _now())
     return {
         "ok": True,
         "days": days,

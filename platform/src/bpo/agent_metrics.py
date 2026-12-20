@@ -287,6 +287,48 @@ class AgentMetricsMonitor:
                 config.write_jsonl(self.path, self._rows)
         return {"ok": True, "recorded": True}
 
+    def service_today(self, now: datetime, employee: str | None = None) -> dict:
+        """Only observed, completed responses. Heartbeats are not staffing counts."""
+        with self._lock:
+            rows = list(self._rows)
+        now = _local(now)
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        first, replies = [], []
+        sessions = set()
+        latest = None
+        for row in rows:
+            agent = _agent_key(row)
+            if employee is not None and (agent != employee or agent == "未识别坐席"):
+                continue
+            at = _parse_time(row.get("observed_at") or "")
+            if not at or not start <= at <= now:
+                continue
+            key = row.get("conversation_key")
+            if row.get("type") == "reception" and key:
+                if str(key).startswith("local-") and _version_tuple(row.get("extension_version")) < (0, 8, 24):
+                    continue
+                sessions.add((agent, row.get("platform"), key))
+            elif row.get("type") == "response":
+                try:
+                    seconds = float(row.get("duration_sec"))
+                except (ValueError, TypeError):
+                    continue
+                if not math.isfinite(seconds) or seconds <= 0:
+                    continue
+                replies.append(seconds)
+                if row.get("is_first"):
+                    first.append(seconds)
+            else:
+                continue
+            latest = max(at, latest) if latest else at
+        return {
+            "sessions": len(sessions), "samples": len(replies), "first": len(first),
+            "within": sum(sec <= 60 for sec in first),
+            "average": round(sum(replies) / len(replies), 1) if replies else None,
+            "p90": round(sorted(replies)[math.ceil(.9 * len(replies)) - 1], 1) if replies else None,
+            "latest": latest.strftime("%H:%M") if latest else "",
+        }
+
     def summary(self, start: datetime, end: datetime, voc_dir: str | None = None) -> dict:
         start = _local(start)
         end = _local(end)

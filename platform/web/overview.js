@@ -50,6 +50,7 @@ function trendChart(series, keys, mini = false) {
 
 let dashRequest = 0;
 async function loadOverview() {
+  loadToday($("#teamToday"));
   const id = ++dashRequest;
   const params = new URLSearchParams({
     state: "sent", days: $("#dashDays").value,
@@ -61,6 +62,7 @@ async function loadOverview() {
     can("qa.review") ? api("/api/quality/review/queue?days=7&limit=1") : null,
   ]);
   if (id !== dashRequest) return;
+  renderPriorities(review.value?.summary);
   const counts = review.value?.summary?.counts;
   const pending = (counts?.pending || 0) + (counts?.appealed || 0);
   const bell = $("#dashBell");
@@ -125,10 +127,15 @@ function bindOverview() {
     const button = e.target.closest("[data-queue]");
     if (button) openQueue(button.dataset.queue);
   };
-  function openQueue(status) {
+  $("#priorities").onclick = event => {
+    const item = event.target.closest("button[data-target]");
+    if (item) openQueue(item.dataset.target, item.dataset.grade || "");
+  };
+  function openQueue(status, grade = "") {
     $("#reviewDays").value = "7";
     $("#reviewQueue").replaceChildren();
-    $("#reviewAgent").value = $("#reviewProject").value = $("#quality-review-level").value = "";
+    $("#reviewAgent").value = $("#reviewProject").value = "";
+    $("#quality-review-level").value = grade;
     $("#quality-review-status").value = status;
     S.reviewOffset = 0;
     switchView("insights");

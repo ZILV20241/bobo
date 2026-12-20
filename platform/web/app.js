@@ -1742,10 +1742,14 @@ function renderQualityReview() {
 }
 
 async function loadMyQa() {
+  loadToday($("#myToday"));
   try {
     S.myQa = await api("/api/quality/my-findings?days=30");
     renderMyQa();
   } catch (error) {
+    S.myQa = null;
+    $("#personalPlan").replaceChildren();
+    $("#myqa-summary").replaceChildren();
     $("#myqa-list").innerHTML = `<div class="err">加载我的质检结果失败：${esc(error.message)}</div>`;
   }
 }
@@ -1759,7 +1763,11 @@ function renderMyQa() {
     <span><b>${summary.appealed || 0}</b> 项申诉处理中</span>
     <span><b>${summary.overturned || 0}</b> 项申诉撤销</span>
     <span><b>${summary.deduction || 0}</b> 分累计扣分</span>`;
-  $("#myqa-list").innerHTML = items.map((item) => `
+  renderPersonalPlan(items, summary);
+  const filter = $("#personalFilters [aria-pressed=true]").dataset.personal;
+  const shown = items.filter(item => filter === "all" || item.status === filter ||
+    (filter === "review" && ["confirmed", "appeal_rejected"].includes(item.status)));
+  $("#myqa-list").innerHTML = shown.map((item) => `
     <article class="insight-card ${item.status === "appeal_accepted" ? "closed" : ""}">
       <div class="insight-head">
         <span class="badge ${item.final_level === "A" ? "escalate" : item.final_level === "B" ? "suggest" : "l1"}">${esc(item.final_level ? item.final_level + "类" : "已撤销")}</span>
@@ -1775,7 +1783,7 @@ function renderMyQa() {
       ${item.status === "confirmed" ? `<div class="qa-card-actions">
         <button class="ghost myqa-appeal" data-key="${esc(item.finding_key)}">提交申诉</button>
       </div>` : ""}
-    </article>`).join("") || `<div class="empty">近 30 天没有已确认的正式质检结果。</div>`;
+    </article>`).join("") || `<div class="empty">当前分类没有记录。</div>`;
   $$(".myqa-appeal").forEach((button) => {
     button.onclick = async () => {
       const reason = window.prompt(
@@ -2161,7 +2169,7 @@ function applyAuthenticatedUser(user) {
   $("#dashUser").textContent = user.display_name || user.username;
   $("#dashUser").onclick = () => openPasswordModal(false);
   $("#authName").textContent = user.display_name || user.username;
-  $("#authRole").textContent = `${user.role_label} · ${user.channels
+  $("#authRole").textContent = user.role.startsWith("client_") ? user.role_label : `${user.role_label} · ${user.channels
     .map((channel) => chName(channel))
     .join(" / ") || "未分配平台"}`;
   $("#authAvatar").textContent = (user.display_name || user.username || "用").slice(0, 1);
@@ -2322,6 +2330,7 @@ function openAccountForm(user = null) {
   $("#account-username").value = user?.username || "";
   $("#account-username").disabled = editing;
   $("#account-role").value = user?.role || "agent";
+  updateChannelVisibility();
   $("#account-channel-ud").checked = Boolean(user?.channels?.includes("ud"));
   $("#account-channel-qiyu").checked = Boolean(user?.channels?.includes("qiyu"));
   $("#account-status").value = user?.status || "active";
@@ -2346,7 +2355,7 @@ async function saveAccount(event) {
   const payload = {
     display_name: $("#account-display-name").value.trim(),
     role: $("#account-role").value,
-    channels: [
+    channels: $("#account-role").value.startsWith("client_") ? [] : [
       $("#account-channel-ud").checked ? "ud" : "",
       $("#account-channel-qiyu").checked ? "qiyu" : "",
     ].filter(Boolean),
@@ -2409,7 +2418,7 @@ async function refresh() {
   } catch (e) { /* 服务重启期间忽略 */ }
 }
 
-const APP_VIEWS = ["overview", "voc", "kb", "monitor", "myqa", "reception", "supervisor", "insights", "accounts"];
+const APP_VIEWS = ["overview", "report", "voc", "kb", "monitor", "myqa", "reception", "supervisor", "insights", "accounts"];
 
 function switchView(v) {
   if (!APP_VIEWS.includes(v)) v = "monitor";
@@ -2422,6 +2431,7 @@ function switchView(v) {
   $$("main.view").forEach((node) => {
     node.hidden = node.id !== `view-${v}`;
   });
+  if (v === "report") loadServiceReport();
   if (v === "overview") loadOverview();
   if (v === "voc") loadVoc();
   if (v === "kb") loadKb();
@@ -2456,6 +2466,7 @@ function switchView(v) {
 
 function boot() {
   bindOverview();
+  bindService();
   $("#memberSearch").oninput = renderAccounts;
   $("#memberStatus").onchange = renderAccounts;
   $("#focusAgents").onclick = e => {

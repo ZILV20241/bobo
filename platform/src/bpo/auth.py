@@ -22,7 +22,8 @@ SESSION_HOURS = 12
 REMEMBER_DAYS = 30
 MAX_LOGIN_FAILURES = 5
 LOGIN_WINDOW_SECONDS = 10 * 60
-VALID_ROLES = {"admin", "qa", "supervisor", "agent"}
+CLIENT_PROJECTS = {"client_egg": "egg_duck", "client_speed": "speed_rush"}
+VALID_ROLES = {"admin", "qa", "supervisor", "agent", *CLIENT_PROJECTS}
 VALID_CHANNELS = {"ud", "qiyu"}
 
 ROLE_LABELS = {
@@ -30,15 +31,19 @@ ROLE_LABELS = {
     "qa": "质检员",
     "supervisor": "客服主管",
     "agent": "一线客服",
+    "client_egg": "甲方 · 超能下蛋鸭",
+    "client_speed": "甲方 · 一路狂飙",
 }
 
 ROLE_PERMISSIONS = {
+    **{role: ["report.read"] for role in CLIENT_PROJECTS},
     "admin": [
         "workbench",
         "knowledge.read",
         "knowledge.write",
         "extract",
         "board",
+        "report.read",
         "monitor.all",
         "qa.review",
         "accounts.manage",
@@ -47,6 +52,7 @@ ROLE_PERMISSIONS = {
         "workbench",
         "knowledge.read",
         "board",
+        "report.read",
         "monitor.all",
         "qa.review",
     ],
@@ -54,6 +60,7 @@ ROLE_PERMISSIONS = {
         "workbench",
         "knowledge.read",
         "board",
+        "report.read",
         "monitor.all",
         "qa.review",
     ],

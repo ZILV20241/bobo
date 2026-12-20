@@ -400,6 +400,20 @@ class Handler(BaseHTTPRequestHandler):
                 {"error": "首次登录需要先修改密码", "code": "password_change_required"},
                 403,
             )
+        client_project = auth.CLIENT_PROJECTS.get(user.get("role"))
+        if path == "/api/service-report":
+            if not self._require_permission(user, "report.read"):
+                return
+            params = urllib.parse.parse_qs(parsed.query)
+            project = params.get("project", [client_project or "egg_duck"])[0]
+            if client_project and project != client_project:
+                return self._json({"error": "无此项目权限"}, 403)
+            period = params.get("days", ["7"])[0]
+            if period not in {"7", "30"} or project not in customer_voice.PROJECTS:
+                return self._json({"error": "无效的项目或周期"}, 400)
+            return self._json(customer_voice.service_report(project, int(period)))
+        if client_project and path not in {"/", "/index.html"}:
+            return self._json({"error": "甲方账号仅可查看项目服务报告"}, 403)
         if path == "/api/admin/users":
             if not self._require_permission(user, "accounts.manage"):
                 return
@@ -410,6 +424,13 @@ class Handler(BaseHTTPRequestHandler):
             if not self._require_permission(user, "workbench"):
                 return
             return self._json(board.snapshot())
+        if path == "/api/service-today":
+            team = auth.has_permission(user, "monitor.all")
+            if not team and not self._require_permission(user, "monitor.self"):
+                return
+            return self._json(AGENT_METRICS.service_today(
+                datetime.now().astimezone(), None if team else user["display_name"]
+            ))
         if path == "/api/agent-metrics/summary":
             if not self._require_permission(user, "workbench"):
                 return
@@ -801,6 +822,9 @@ class Handler(BaseHTTPRequestHandler):
                 {"error": "首次登录需要先修改密码", "code": "password_change_required"},
                 403,
             )
+
+        if user and user.get("role") in auth.CLIENT_PROJECTS:
+            return self._json({"error": "项目报告为只读"}, 403)
 
         if path == "/api/admin/users":
             if not self._require_permission(user, "accounts.manage"):

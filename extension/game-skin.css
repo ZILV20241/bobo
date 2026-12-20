@@ -74,3 +74,8 @@ body.egg-plugin{background:#11151c;color:#f5f7fb;accent-color:var(--gold)}
 .egg-plugin :is(.status[data-kind=error],.model-note[data-risk=external]){color:#ffb0ac;background:#472b32}
 .egg-plugin .popup .actions{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .egg-plugin .popup .actions button{min-height:42px;font-size:14px}
+
+#waitReminder{padding:12px 15px;border-radius:10px;color:#abd8ff;background:#203649}
+#waitReminder p{font-size:13px;margin-top:4px}
+#waitReminder[data-tone=soon],#waitReminder[data-tone=late]{background:#463423;color:#ffda96}
+#waitReminder[data-tone=critical]{background:#492931;color:#ffb2b0}

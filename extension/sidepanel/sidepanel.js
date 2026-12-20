@@ -78,7 +78,37 @@ function showRules(data) {
   document.getElementById("ruleState").textContent = [label, data.ruleRevision].filter(Boolean).join(" · ");
 }
 
+// This clock is local to the current tab. It is not a formal SLA determination.
+let observedWait = null;
+function drawWait(wait = observedWait) {
+  observedWait = wait;
+  const banner = document.getElementById("waitReminder");
+  if (!wait?.since || !state.tab?.id || !Number.isFinite(wait.since) || wait.since > Date.now()) {
+    banner.hidden = true;
+    return;
+  }
+  const seconds = Math.floor((Date.now() - wait.since) / 1000);
+  const target = wait.first ? 60 : 180;
+  const tone = seconds >= 600 ? "critical" : seconds >= target ? "late" :
+    seconds >= target - 15 ? "soon" : "watch";
+  banner.hidden = false;
+  banner.dataset.tone = tone;
+  document.getElementById("waitLabel").textContent =
+    (wait.first ? "首次回复" : "本轮跟进") + " · 客户已等待 " +
+    Math.floor(seconds / 60) + " 分 " + String(seconds % 60).padStart(2, "0") + " 秒";
+  const tip = document.getElementById("waitAction");
+  const message = {
+    watch: "建议 " + target + " 秒内回应，计时仅供提醒。",
+    soon: "临近提醒时间，请先回应客户诉求。",
+    late: "请及时告知处理进度和下一次反馈时间。",
+    critical: "等待已达 10 分钟，请优先跟进，必要时联系主管。",
+  }[tone];
+  if (tip.textContent !== message) tip.textContent = message;
+}
+setInterval(() => drawWait(), 1000);
+
 function resetViewForTabSwitch() {
+  drawWait(null);
   document.getElementById("ruleState").textContent = "";
   state.latestResult = null;
   state.modelStatus = "disabled";
@@ -357,6 +387,7 @@ async function syncActiveTab() {
     });
     if (version !== syncVersion) return;
     if (current?.ok) {
+      drawWait(current.wait || null);
       showRules(current);
       state.modelStatus = current.modelStatus || "disabled";
       const contextChanged = renderCustomerContext(
@@ -454,6 +485,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   state.conversationKey = payload.conversationKey || state.conversationKey;
   state.agentIdentity = payload.agentIdentity || state.agentIdentity;
   state.pageProfile = payload.pageProfile || state.pageProfile;
+  drawWait(payload.wait || null);
   showRules(payload);
   state.modelStatus = payload.modelStatus || "disabled";
   renderResult(contextChanged ? null : payload.result);
