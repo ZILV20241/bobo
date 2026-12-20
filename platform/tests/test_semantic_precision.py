@@ -425,6 +425,60 @@ class SemanticPrecisionTests(unittest.TestCase):
             )
             self.assertEqual(result["issues"], [], draft)
 
+    def test_fragment_note_url_and_echoed_question_are_not_intent_mismatch(self):
+        for draft in (
+            "玩家反馈军团对垒人数多",
+            "能量球显示问题",
+            "https://boke.udesk.cn/ticket_sdk/feedback.html?form=41",
+            "组队模式为什么领不了首胜奖励？",
+        ):
+            result = copilot.analyze_draft(
+                IssueLLM([
+                    semantic_issue(
+                        "intent-mismatch",
+                        "草稿没有回答问题。",
+                        "首胜奖励",
+                    )
+                ]),
+                customer_text="组队模式为什么领不了首胜奖励？",
+                draft=draft,
+                history=[],
+                knowledge_hits=[],
+            )
+            self.assertEqual(result["issues"], [], draft)
+
+    def test_empathy_repetition_is_not_duplicate_guidance(self):
+        result = copilot.analyze_draft(
+            IssueLLM([
+                semantic_issue(
+                    "duplicate-guidance",
+                    "连续堆叠的道歉和共情，没有提出新的处理动作。",
+                    "我要退款",
+                )
+            ]),
+            customer_text="我要退款，已经等很久了",
+            draft="真的很抱歉，让您有了不好的体验，实在对不起。",
+            history=[],
+            knowledge_hits=[],
+        )
+        self.assertEqual(result["issues"], [])
+
+    def test_fact_conflict_ai_level_is_clamped_to_review_level_b(self):
+        result = copilot.normalize_qc_issues({
+            "issues": [
+                {
+                    "rule": "fact-conflict",
+                    "level": "A",
+                    "evidence": "错误断言",
+                    "original": "错误断言",
+                    "replacement": "",
+                    "message": "与顾客陈述冲突",
+                    "confidence": 0.95,
+                }
+            ]
+        })
+        self.assertEqual(result["issues"][0]["level"], "B")
+
 
 if __name__ == "__main__":
     unittest.main()

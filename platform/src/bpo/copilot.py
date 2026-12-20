@@ -98,7 +98,8 @@ PEDANTIC_WORDING_RE = re.compile(
     r"重复累赘|累赘|冗余|语序.{0,6}不顺|搭配.{0,6}不顺"
 )
 EMPATHY_DUPLICATE_CLAIM_RE = re.compile(
-    r"共情重复|道歉.{0,4}(?:重复|堆叠)|抱歉.{0,6}(?:重复|堆叠)|安抚.{0,4}重复"
+    r"共情重复|道歉.{0,8}(?:重复|堆叠)|抱歉.{0,8}(?:重复|堆叠)|"
+    r"安抚.{0,8}(?:重复|堆叠)|(?:重复|堆叠).{0,8}(?:道歉|共情|安抚)"
 )
 HOLDING_SIGNAL_RE = re.compile(
     r"稍等|请稍等|稍后|等等|等一下|马上|"
@@ -157,8 +158,18 @@ ROUTINE_REPLY_WINDOW_RE = re.compile(
     r"\d+\s*(?:[-~—至到]\s*\d+\s*)?(?:个)?(?:工作日|小时|分钟|天)"
     r"[^。；;！!？?\n]{0,16}(?:回复|答复|通知|联系|邮件)"
 )
-NOTE_STYLE_DRAFT_RE = re.compile(r"^(?:询问|咨询|问一下|问下)")
+NOTE_STYLE_DRAFT_RE = re.compile(
+    r"^(?:询问|咨询|问一下|问下)|"
+    r"^(?:玩家|客户|用户)(?:反馈|抱怨|咨询|询问|表示|要求|进线|问题|诉求)|"
+    r"^进行回访留言"
+)
 INCOMPLETE_DRAFT_RE = re.compile(r"[A-Za-z]+$")
+URL_ONLY_DRAFT_RE = re.compile(r"^https?://\S+$", re.I)
+SERVICE_REPLY_CUE_RE = re.compile(
+    r"您|你|大大|宝子|亲|您好|你好|请|抱歉|对不起|理解|感谢|"
+    r"这边|已|会|可以|不能|无法|需要|建议|核实|查询|处理|稍等|"
+    r"稍后|麻烦|辛苦|祝|不客气|欢迎|再见"
+)
 
 
 def load_service_voice() -> dict:
@@ -239,6 +250,10 @@ def normalize_qc_issues(payload: dict) -> dict:
         rule = RULE_ALIASES.get(rule, rule)
         if rule not in ISSUE_NAMES:
             continue
+        # Fact conflicts are review leads, not automatic A redlines.
+        # Reviewers can still raise a confirmed result to A.
+        if rule == "fact-conflict" and level == "A":
+            level = "B"
         if (
             rule in HIGH_PRECISION_SEMANTIC_RULES
             and confidence < 0.85
@@ -341,6 +356,8 @@ def _filter_unsupported_semantic_issues(
         rule = str(raw.get("rule") or "").strip()
         rule = RULE_ALIASES.get(rule, rule)
         message = str(raw.get("message") or "")
+        if NOTE_STYLE_DRAFT_RE.search(compact_draft):
+            continue
 
         if rule == "wording":
             if INCOMPLETE_DRAFT_RE.search(str(draft or "").strip()):
@@ -361,10 +378,19 @@ def _filter_unsupported_semantic_issues(
             continue
         if rule in {"intent-mismatch", "missing-fact", "duplicate-guidance"}:
             if (
-                len(compact_draft) < 5
+                len(compact_draft) < 6
                 or NOTE_STYLE_DRAFT_RE.search(compact_draft)
                 or COURTESY_CLOSING_RE.search(draft)
                 or PROGRESS_OR_RESULT_REPLY_RE.search(draft)
+                or URL_ONLY_DRAFT_RE.search(str(draft or "").strip())
+                or (
+                    not SERVICE_REPLY_CUE_RE.search(draft)
+                    and len(compact_draft) < 24
+                )
+                or (
+                    str(draft or "").strip().endswith(("?", "？"))
+                    and compact_draft in compact_customer
+                )
                 or _is_holding_or_clarifying_reply(draft)
             ):
                 continue

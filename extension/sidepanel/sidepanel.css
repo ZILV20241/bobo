@@ -470,6 +470,15 @@ select {
   line-height: 1.55;
 }
 
+.issue .issue-guidance {
+  margin-top: 4px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: #eef6ff;
+  color: #285b9a;
+  font-size: 11px;
+}
+
 .issue small {
   display: block;
   margin-top: 4px;

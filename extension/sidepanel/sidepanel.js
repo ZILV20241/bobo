@@ -50,6 +50,29 @@ const state = {
   pageProfile: {},
 };
 
+const ISSUE_GUIDANCE = [
+  [/intent-mismatch|未正确定位/, "先直接回应顾客当前问题，再说明核实结果或下一步。"],
+  [/duplicate-guidance|重复无效建议/, "先确认顾客已经试过什么，再给出新的核查或处理动作。"],
+  [/empathy-missing|无安抚|缺少有效安抚/, "先表达理解或歉意，再说明正在核实、记录或处理。"],
+  [/overpromise|过度承诺/, "不要承诺结果或具体时限，可改为“已记录并反馈，会继续核实，有结果会同步”。"],
+  [/wording|表述不清/, "按提示精简句子，确保一句话只表达一个意思。"],
+  [/term-mismatch|产品术语错误|重复话术/, "按顾客当前问题和项目调整说法，避免套用不匹配的称呼或模板。"],
+  [/extreme|极限词/, "改成客观表述，例如“以游戏内实际显示为准”。"],
+  [/guard-project-mismatch|其他游戏/, "先核对当前项目、截图和会话，确认没有串单后再继续。"],
+  [/risk|风险场景|投诉报备/, "先明确合规立场，并按流程记录、反馈或报备。"],
+  [/attitude|服务推诿|单字敷衍|单表情敷衍/, "说明正在查询或处理的动作，避免只回复“不知道/不清楚”。"],
+  [/typo|错别字|术语错误/, "点击替换按钮修正，或手动改成正确写法后重新检查。"],
+];
+
+function issueGuidance(issue) {
+  if (!issue) return "";
+  const key = `${issue.id || ""} ${issue.name || ""}`;
+  const matched = ISSUE_GUIDANCE.find(([pattern]) => pattern.test(key));
+  if (matched) return matched[1];
+  if (issue.replacement) return `可改为：${issue.replacement}`;
+  return "按上方说明修改草稿后重新检查。";
+}
+
 function inferPlatform(url) {
   const platform = sitePolicy?.getPlatformForUrl(url);
   if (platform) return platform;
@@ -251,6 +274,13 @@ function renderResult(result) {
     const message = document.createElement("p");
     message.textContent = issue.message;
     card.append(title, message);
+    const guidanceText = issueGuidance(issue);
+    if (guidanceText && guidanceText !== issue.message) {
+      const guidance = document.createElement("p");
+      guidance.className = "issue-guidance";
+      guidance.textContent = "怎么改：" + guidanceText;
+      card.appendChild(guidance);
+    }
     if (issue.evidence) {
       const evidence = document.createElement("small");
       evidence.textContent = `命中：${issue.evidence}`;
