@@ -359,21 +359,27 @@ class SemanticPrecisionTests(unittest.TestCase):
         self.assertEqual(result["issues"], [])
 
     def test_routine_reply_window_is_not_overpromise(self):
-        result = copilot.analyze_draft(
-            IssueLLM([
-                semantic_issue(
-                    "overpromise",
-                    "草稿给出了具体回复时限。",
-                    "什么时候回复",
-                    evidence="将在3个工作日内给您邮件回复",
-                )
-            ]),
-            customer_text="提交申请后什么时候回复我",
-            draft="是的大大，在您提交申请后，将在3个工作日内给您邮件回复",
-            history=[],
-            knowledge_hits=[],
-        )
-        self.assertEqual(result["issues"], [])
+        for draft in (
+            "是的大大，在您提交申请后，将在3个工作日内给您邮件回复",
+            "宝子，我们会在12月25日前给您回复",
+            "这边会在本周五前给您反馈进展",
+            "三个工作日内会通知您处理进度",
+        ):
+            result = copilot.analyze_draft(
+                IssueLLM([
+                    semantic_issue(
+                        "overpromise",
+                        "草稿给出了具体回复时限。",
+                        "什么时候回复",
+                        evidence=draft,
+                    )
+                ]),
+                customer_text="提交申请后什么时候回复我",
+                draft=draft,
+                history=[],
+                knowledge_hits=[],
+            )
+            self.assertEqual(result["issues"], [], draft)
 
     def test_incomplete_or_pedantic_wording_is_filtered(self):
         incomplete = copilot.analyze_draft(
