@@ -20,8 +20,6 @@ const ui = {
   contextState: document.getElementById("contextState"),
   resultTitle: document.getElementById("resultTitle"),
   resultSummary: document.getElementById("resultSummary"),
-  frontlineCard: document.getElementById("frontlineCard"),
-  frontlineBrief: document.getElementById("frontlineBrief"),
   countA: document.getElementById("countA"),
   countB: document.getElementById("countB"),
   countC: document.getElementById("countC"),
@@ -146,8 +144,6 @@ function resetViewForTabSwitch() {
   clearNode(ui.imageOcr);
   ui.imageOcr.hidden = true;
   ui.contextCard.hidden = true;
-  ui.frontlineCard.hidden = true;
-  clearNode(ui.frontlineBrief);
   renderResult(null);
 }
 
@@ -325,51 +321,6 @@ async function getActiveTab() {
   return tab;
 }
 
-async function loadFrontlineBrief() {
-  const version = syncVersion;
-  const projectMap = { chaoneng: "egg_duck", yilu: "speed_rush" };
-  const project = projectMap[ui.game.value] || "all";
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: "QA_FRONTLINE_BRIEF",
-      input: { project },
-    });
-    if (version !== syncVersion) return;
-    const issues = Array.isArray(response?.top_issues)
-      ? response.top_issues
-      : [];
-    ui.frontlineBrief.replaceChildren();
-    if (!response?.ok || !issues.length) {
-      ui.frontlineCard.hidden = true;
-      return;
-    }
-    const scope = document.createElement("div");
-    scope.textContent = `${response.date || "今日"} · ${
-      response.scope || "真实买家反馈"
-    }`;
-    ui.frontlineBrief.appendChild(scope);
-    issues.slice(0, 3).forEach((issue, index) => {
-      const card = document.createElement("div");
-      card.className = "frontline-item";
-      const title = document.createElement("strong");
-      title.textContent = `${index + 1}. ${
-        issue.project_name || issue.project
-      }｜${issue.title}（${issue.sessions || 0}）`;
-      const signal = document.createElement("div");
-      signal.textContent = `买家信号：${issue.signal || "集中咨询"}`;
-      const action = document.createElement("small");
-      action.textContent = issue.approved_answer
-        ? `已确认口径：${issue.approved_answer.answer}`
-        : "处理提示：知识库暂无已确认口径时不要自行承诺。";
-      card.append(title, signal, action);
-      ui.frontlineBrief.appendChild(card);
-    });
-    ui.frontlineCard.hidden = false;
-  } catch {
-    ui.frontlineCard.hidden = true;
-  }
-}
-
 let syncVersion = 0;
 async function syncActiveTab() {
   const version = ++syncVersion;
@@ -446,7 +397,6 @@ async function syncActiveTab() {
     : "自动读取顾客聊天区域";
   ui.footerStatus.textContent =
     settings?.enabled === false ? "页面监控已停用" : "页面监控已启用";
-  loadFrontlineBrief().catch(() => {});
 }
 
 async function enableCurrentSite() {
@@ -484,10 +434,6 @@ ui.enableSite.addEventListener("click", () => {
   enableCurrentSite().catch((error) => {
     ui.footerStatus.textContent = error.message || "启用失败";
   });
-});
-
-ui.game.addEventListener("change", () => {
-  loadFrontlineBrief().catch(() => {});
 });
 
 ui.recheck.addEventListener("click", async () => {

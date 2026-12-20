@@ -62,6 +62,11 @@ body.egg-plugin{background:#11151c;color:#f5f7fb;accent-color:var(--gold)}
 .egg-plugin .issue[data-level=B]{border-left-color:var(--gold)}
 .egg-plugin .issue strong{font-size:15px}
 .egg-plugin .issue p{font-size:14px;color:#e4ebf7}
+.egg-plugin .issue .issue-guidance{
+  background:#17324f;
+  border:1px solid #386aa3;
+  color:#d9ecff;
+}
 .egg-plugin .customer-message{padding:4px 0;border:none}
 .egg-plugin .context-details summary{color:#d1e7ff}
 .egg-plugin .popup header{margin:-18px -18px 16px;padding:20px 20px 20px 72px;background:#1c222d url(duck.svg) 18px center/42px auto no-repeat}

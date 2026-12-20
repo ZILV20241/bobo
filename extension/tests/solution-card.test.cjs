@@ -13,7 +13,8 @@ test("侧边栏只保留纯质检监控，不再包含分析或建议回复界�
   assert.match(html, /质检证据 · 顾客消息只读/);
   assert.match(html, /发送前检查 · 草稿风险同步中台/);
   assert.match(js, /纯质检|质检监控/);
-  assert.match(js, /QA_FRONTLINE_BRIEF/);
+  assert.doesNotMatch(js, /QA_FRONTLINE_BRIEF/);
+  assert.doesNotMatch(html, /今日客户之声|一线重点/);
   assert.match(js, /shared\/message-text\.js/);
   assert.match(js, /shared\/context-memory\.js/);
   assert.doesNotMatch(
