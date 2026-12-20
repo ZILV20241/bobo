@@ -490,3 +490,9 @@ footer {
   color: #8a95a6;
   font-size: 9px;
 }
+
+.syncBox{display:flex;align-items:center;gap:9px;border-radius:10px;background:#172132;color:#eef3fa;padding:10px 12px}
+.syncBox #syncState{font-size:13px;color:#bce9d8;line-height:1.65;flex:1}
+.syncBox #syncState[data-online=false]{color:#ffd085}
+.syncBox button{background:#2b394e;border:1px solid #435267;color:#fff;white-space:nowrap;border-radius:7px;padding:7px 9px;cursor:pointer;font-size:13px}
+.syncBox button:disabled{opacity:.5}

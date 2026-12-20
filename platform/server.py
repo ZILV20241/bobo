@@ -49,7 +49,7 @@ from bpo.voc_reports import CustomerVoiceReportScheduler  # noqa: E402
 WEB_DIR = os.path.join(HERE, "web")
 BOARD_PATH = os.path.join(config.OUT_DIR, "看板.html")
 EXTENSION_DOWNLOAD = os.path.join(
-    HERE, "downloads", "boke-ai-copilot-extension-v0.9.1.zip"
+    HERE, "downloads", "boke-ai-copilot-extension-v0.9.2.zip"
 )
 EXTENSION_FILENAME = os.path.basename(EXTENSION_DOWNLOAD)
 EXTENSION_VERSION = EXTENSION_FILENAME.replace(
@@ -121,6 +121,19 @@ def recent_guard_events(project_id: str, limit: int = 30) -> list[dict]:
     rows = config.read_jsonl(os.path.join(config.DATA_DIR, "guard_events.jsonl"))
     rows = [row for row in rows if row.get("project") == project_id]
     return list(reversed(rows[-limit:]))
+
+
+def calendar_window(params):
+    """Inclusive local dates on the wire, exclusive next midnight in queries."""
+    if 'start' not in params and 'end' not in params:
+        return None
+    lo = params.get('start', params.get('end'))[0]
+    hi = params.get('end', params.get('start'))[0]
+    start, end = date.fromisoformat(lo), date.fromisoformat(hi)
+    if start.isoformat()!=lo or end.isoformat()!=hi or start>end or end>date.today() or (end-start).days>=366:
+        raise ValueError("invalid date range")
+    return (datetime.combine(start, datetime.min.time()).astimezone(),
+            datetime.combine(end+timedelta(days=1), datetime.min.time()).astimezone())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -379,6 +392,10 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
             return
 
+        if path == "/api/extension/ping":
+            if self.headers.get("X-BPO-Extension", "") != EXTENSION_ID:
+                return self._json({"error":"forbidden"},403)
+            return self._json({"ok": True, "metrics_retry": True, "version": EXTENSION_VERSION})
         if path == "/api/extension/qc-standard":
             if self.headers.get("X-BPO-Extension", "") != EXTENSION_ID:
                 return self._json({"error": "forbidden"}, 403)
@@ -424,12 +441,18 @@ class Handler(BaseHTTPRequestHandler):
             if not self._require_permission(user, "workbench"):
                 return
             return self._json(board.snapshot())
+        window = None
+        if path in {"/api/service-today","/api/agent-metrics/summary","/api/monitor/summary","/api/quality/review/queue"}:
+            try:
+                window = calendar_window(urllib.parse.parse_qs(parsed.query,keep_blank_values=True))
+            except (ValueError, OverflowError, OSError):
+                return self._json({"error":"请选择有效日期，不能选择未来，单次最多366天"},400)
         if path == "/api/service-today":
             team = auth.has_permission(user, "monitor.all")
             if not team and not self._require_permission(user, "monitor.self"):
                 return
             return self._json(AGENT_METRICS.service_today(
-                datetime.now().astimezone(), None if team else user["display_name"]
+                datetime.now().astimezone(), None if team else user["display_name"], window=window
             ))
         if path == "/api/agent-metrics/summary":
             if not self._require_permission(user, "workbench"):
@@ -442,6 +465,10 @@ class Handler(BaseHTTPRequestHandler):
             now = datetime.now().astimezone()
             start = now - timedelta(days=days)
             end = now + timedelta(seconds=1)
+            if window:
+                start,end = window
+                days = (end.date()-start.date()).days
+                now = end-timedelta(seconds=1)
             return self._json(
                 {
                     "days": days,
@@ -650,6 +677,7 @@ class Handler(BaseHTTPRequestHandler):
                 days = 7
             agent_filter = params.get("agent", [""])[0]
             monitor_data = MONITOR.summary(
+                window=window,
                 days=days,
                 agent=agent_filter,
                 platform=params.get("platform", [""])[0],
@@ -669,6 +697,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 days, limit, offset = 7, 200, 0
             return self._json(quality_review.list_queue(
+                window=window,
                 offset=offset,
                 project=params.get("project", [""])[0],
                 platform=params.get("platform", [""])[0],

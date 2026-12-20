@@ -2,7 +2,7 @@
   "use strict";
 
   const config = {
-  version: "0.9.1",
+  version: "0.9.2",
   updatedAt: "2026-12-15",
   platforms: {
     qiyu: {

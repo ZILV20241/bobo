@@ -211,6 +211,7 @@ class AgentMetricsMonitor:
         self._lock = threading.RLock()
         self._rows: list[dict] = []
         self._load()
+        self._received = {row["client_event_id"] for row in self._rows if row.get("client_event_id")}
 
     def _load(self) -> None:
         if not os.path.exists(self.path):
@@ -277,17 +278,25 @@ class AgentMetricsMonitor:
             row["accepted_without_edit"] = bool(payload.get("accepted_without_edit"))
             row["suggestion_excerpt"] = str(payload.get("suggestion_excerpt") or "").strip()[:300]
             row["sent_excerpt"] = str(payload.get("sent_excerpt") or "").strip()[:300]
+        retry_id = str(payload.get("client_event_id") or "")[:128]
         with self._lock:
+            if retry_id:
+                if retry_id in self._received:
+                    return {"ok":True, "recorded":False, "reason":"duplicate"}
+                row["client_event_id"] = retry_id
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             with open(self.path, "a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row, ensure_ascii=False) + "\n")
             self._rows.append(row)
+            if retry_id:
+                self._received.add(retry_id)
             if len(self._rows) > self.max_rows * 2:
                 self._rows = self._rows[-self.max_rows :]
+                self._received = {r["client_event_id"] for r in self._rows if r.get("client_event_id")}
                 config.write_jsonl(self.path, self._rows)
         return {"ok": True, "recorded": True}
 
-    def service_today(self, now: datetime, employee: str | None = None) -> dict:
+    def service_today(self, now: datetime, employee: str | None = None, *, window=None) -> dict:
         """Only observed, completed responses. Heartbeats are not staffing counts."""
         with self._lock:
             rows = list(self._rows)
@@ -301,13 +310,13 @@ class AgentMetricsMonitor:
             if employee is not None and (agent != employee or agent == "未识别坐席"):
                 continue
             at = _parse_time(row.get("observed_at") or "")
-            if not at or not start <= at <= now:
+            if not at or not (window[0] <= at < window[1] if window else start <= at <= now):
                 continue
             key = row.get("conversation_key")
             if row.get("type") == "reception" and key:
                 if str(key).startswith("local-") and _version_tuple(row.get("extension_version")) < (0, 8, 24):
                     continue
-                sessions.add((agent, row.get("platform"), key))
+                sessions.add((at.date(), agent, row.get("platform"), key))
             elif row.get("type") == "response":
                 try:
                     seconds = float(row.get("duration_sec"))
@@ -380,7 +389,7 @@ class AgentMetricsMonitor:
             }
             for agent in agents
         }
-        reception_keys: dict[str, set[str]] = {agent: set() for agent in agents}
+        reception_keys: dict[str, set[tuple]] = {agent: set() for agent in agents}
         first_durations: dict[str, list[float]] = {agent: [] for agent in agents}
         all_durations: dict[str, list[float]] = {agent: [] for agent in agents}
         for row in period:
@@ -398,7 +407,7 @@ class AgentMetricsMonitor:
                 ):
                     continue
                 if key:
-                    reception_keys[agent].add(key)
+                    reception_keys[agent].add((row.get("date"),row.get("platform"),key))
             elif row.get("type") == "response":
                 duration = float(row.get("duration_sec") or 0)
                 if not math.isfinite(duration) or duration <= 0:

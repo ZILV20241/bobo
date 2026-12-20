@@ -487,9 +487,24 @@ function monitorEventId(payload) {
 }
 
 const reports = createReportOutbox(chrome.storage.session, callBpo, bpoEndpoint());
+// Separate queues keep high-volume timing samples from displacing QA evidence.
+const metrics = createReportOutbox(chrome.storage.session, callBpo, bpoEndpoint(), Date.now, "qaPendingMetrics");
+async function syncStatus(retry) {
+  if (retry) await Promise.all([reports.retry(), metrics.retry()]);
+  const [qa, samples] = await Promise.all([reports.count(), metrics.count()]);
+  let online = false;
+  try {
+    const response = await fetch(bpoEndpoint()+"/api/extension/ping",{
+      cache:"no-store",headers:{"x-bpo-extension":BPO_EXTENSION_ID},signal:AbortSignal.timeout(3500)
+    });
+    online = response.ok && (await response.json()).metrics_retry === true;
+  } catch {}
+  const loss=(await chrome.storage.session.get("qaLoss")).qaLoss;
+  return {count:qa+samples,qa,samples,online,loss};
+}
 const retryName = "qa-retry";
 chrome.alarms.onAlarm.addListener(alarm => {
-  if (alarm.name === retryName) reports.retry().catch(() => {});
+  if (alarm.name === retryName) Promise.allSettled([reports.retry(),metrics.retry()]);
 });
 chrome.alarms.get(retryName).then(alarm => {
   if (!alarm) chrome.alarms.create(retryName, {periodInMinutes: 1});
@@ -497,7 +512,7 @@ chrome.alarms.get(retryName).then(alarm => {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "QA_REPORT_STATUS") {
-    reports.count().then(count => sendResponse({count})).catch(() => sendResponse({count:null}));
+    syncStatus(message.retry===true).then(sendResponse).catch(() => sendResponse({count:null}));
     return true;
   }
   if (message?.type === "QA_QC_STANDARD_GET") {
@@ -680,7 +695,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message?.type === "QA_MONITOR_EVENT" || message?.type === "QA_DRAFT_QC_EVENT") {
     const draft = message.type === "QA_DRAFT_QC_EVENT";
-    const payload = {...message.payload, message_state: draft ? "draft" : "sent"};
+    const payload = {...message.payload, observed_at:new Date().toISOString(), message_state: draft ? "draft" : "sent"};
     if (!payload.issues?.length) {
       sendResponse({ ok: true, recorded: false, reason: "no_issues" });
       return false;
@@ -715,11 +730,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       ...(message.payload || {}),
       id: `agent-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
     };
-    callBpo("/api/agent-metrics/events", payload, 5000)
-      .then(sendResponse)
-      .catch((error) =>
-        sendResponse({ ok: false, recorded: false, error: String(error?.message || error) }),
-      );
+    const url="/api/agent-metrics/events";
+    const retryable=["reception","response"].includes(payload.type);
+    const send = retryable
+      ? metrics.submit(url, {...payload, client_event_id:payload.id})
+      : callBpo(url,payload,5000);
+    const finish = result => {
+      if (retryable && !result?.ok && !result?.queued)
+        chrome.storage.session.set({qaLoss:Date.now()}).catch(()=>{});
+      sendResponse(result);
+    };
+    send.then(finish).catch(error => finish({ok:false,recorded:false,error:error.message}));
     return true;
   }
 

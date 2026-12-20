@@ -1,7 +1,6 @@
 // Session storage survives MV3 worker suspension, but clears at browser exit.
 // Never persist chats to disk or replay against a different deployment.
-function createReportOutbox(storage, post, endpoint, now = Date.now) {
-  const key = "qaPendingReports";
+function createReportOutbox(storage, post, endpoint, now = Date.now, key = "qaPendingReports") {
   let writes = Promise.resolve();
   const active = new Map();
   function update(change) {

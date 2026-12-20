@@ -516,10 +516,22 @@ syncActiveTab().catch((error) => {
   ui.footerStatus.textContent = error.message || "连接页面失败";
 });
 
-async function showSyncStatus() {
-  const result = await chrome.runtime.sendMessage({type:"QA_REPORT_STATUS"}).catch(() => null);
-  document.getElementById("syncState").textContent = result?.count == null ? "上报状态未知" :
-    result.count ? `待补传 ${result.count} 条 · 仅在本次浏览器会话内重试，最长 30 分钟` : "无待补传记录";
+let checkingSync=false;
+async function showSyncStatus(retry=false) {
+ if(checkingSync)return;
+ checkingSync=true;
+ const button=document.getElementById("retrySync"),state=document.getElementById("syncState");
+ button.disabled=true;
+ try {
+   const r=await chrome.runtime.sendMessage({type:"QA_REPORT_STATUS",retry});
+   if(r?.count==null)throw new Error();
+   state.dataset.online=String(!!r.online);
+   state.textContent=(r.online?"中台已连接":"中台离线或版本不匹配")+
+    (r.count?" · 待补传质检 "+r.qa+" 条、接待指标 "+r.samples+" 条。仅本次浏览器会话保留 30 分钟。":" · 无待补传记录")+
+    (r.loss?" · 本次会话存在未成功上报的指标，请核对。":"");
+ }catch{state.textContent="状态未知，请检查插件与本地服务";state.dataset.online="false"}
+ finally{button.disabled=false;checkingSync=false}
 }
+document.getElementById("retrySync").onclick=()=>showSyncStatus(true);
 showSyncStatus();
-setInterval(showSyncStatus, 15000);
+setInterval(()=>showSyncStatus(),30000);

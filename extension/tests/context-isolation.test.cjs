@@ -60,11 +60,11 @@ test("实时监控去重键包含顾客会话指纹", () => {
   assert.match(background, /conversation_key: payload\.conversation_key/);
 });
 
-test("插件版本为 0.9.1", () => {
+test("插件版本为 0.9.2", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(root, "manifest.json"), "utf8"),
   );
-  assert.equal(manifest.version, "0.9.1");
+  assert.equal(manifest.version, "0.9.2");
   assert.ok(manifest.content_scripts[1].js.includes("shared/message-text.js"));
   assert.ok(manifest.content_scripts[1].js.includes("shared/context-memory.js"));
   assert.match(

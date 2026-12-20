@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BOBO 插件联调</title>
+<style>body{max-width:910px;margin:7vh auto;padding:0 20px;background:#f5f6f8;font:16px/1.7 system-ui;color:#18202e}article{background:white;border:1px solid #e6e9ee;border-radius:14px;padding:22px;margin:16px 0}b{font-size:30px}#numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px}section{padding:14px;display:grid;background:#f6f8fb;border-radius:10px}input,button{font:inherit;border:1px solid #ddd;border-radius:6px;padding:5px 10px}button{background:#ffbd3e;cursor:pointer}h1{font-size:26px}p{color:#516076}strong{color:#8b5400}</style>
+<h1>BOBO　插件联调 · 0.9.2</h1><article><strong id="state">正在检查连接…</strong><p>仅显示本机服务启动后收到的事件，未连接真实业务库。请在授权测试环境打开插件侧栏，并使用虚构对话。</p><form><input type="date" id="start" required value="DATE_TODAY" max="DATE_TODAY"> 至 <input type="date" id="end" required value="DATE_TODAY" max="DATE_TODAY"> <button>查询</button></form></article>
+<article><div id="numbers"></div><p id="time"></p></article><p>每 10 秒更新。草稿与已发送记录分开统计，未完成首响不参与首响达标率。请用 Ctrl+C 正常结束并清理临时数据。</p>
+<script>
+const get=id=>document.getElementById(id)
+async function refresh(){
+try{
+ const a=get('start').value,b=get('end').value;
+ const r=await fetch(location.pathname+'?start='+encodeURIComponent(a)+'&end='+encodeURIComponent(b),{cache:'no-store'}),v=await r.json()
+ if(!r.ok)throw Error(v.error)
+ get('state').textContent=v.ping==null?'本地服务就绪 · 等待插件连接':'最近一次插件连接检查距今 '+v.ping+' 秒'
+ get('numbers').innerHTML=[['接待会话',v.sessions],['60 秒首响达标',v.first?(100*v.within/v.first).toFixed(1)+'%':'—'],['回复样本',v.samples],['平均回复时长',v.average==null?'—':v.average+' 秒'],['草稿风险',v.drafts],['发送后风险',v.sent],['复核线索',v.review]].map(([k,x])=>'<section>'+k+'<b>'+x+'</b></section>').join('')
+ get('time').textContent=a+' 至 '+b+'　最近刷新 '+new Date().toLocaleTimeString()
+}catch(e){get('state').textContent=e.message||'请检查本地服务';get('numbers').textContent='';get('time').textContent=''}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();refresh()};refresh();setInterval(refresh,10000)
+</script></html>

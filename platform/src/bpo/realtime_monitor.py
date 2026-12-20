@@ -99,6 +99,15 @@ def _now() -> datetime:
     return datetime.now().astimezone()
 
 
+def _capture_time(payload):
+    # Keep the original day for a short-lived outbox replay over midnight.
+    now = _now()
+    stamp = _parse_time(payload.get("observed_at"))
+    if stamp and stamp.tzinfo and 0 <= (now - stamp).total_seconds() <= 31 * 60:
+        return stamp.astimezone()
+    return now
+
+
 def _redact_draft(value) -> str:
     text = str(value or "").strip()[:500]
     text = re.sub(
@@ -384,12 +393,12 @@ class RealtimeMonitor:
             if client_event_id in self._recent_key_set:
                 return {"ok": True, "recorded": False, "reason": "duplicate"}
 
-            received = _now()
+            received = _capture_time(payload)
             day = received.date().isoformat()
             previous_signature = self._signature_times.get(signature)
             if (
                 previous_signature is not None
-                and received.timestamp() - previous_signature
+                and abs(received.timestamp() - previous_signature)
                 <= SIGNATURE_DEDUPE_SECONDS
             ):
                 return {
@@ -490,11 +499,11 @@ class RealtimeMonitor:
         with self._lock:
             if client_event_id in self._draft_recent_key_set:
                 return {"ok": True, "recorded": False, "reason": "duplicate"}
-            received = _now()
+            received = _capture_time(payload)
             previous_signature = self._signature_times.get(signature)
             if (
                 previous_signature is not None
-                and received.timestamp() - previous_signature
+                and abs(received.timestamp() - previous_signature)
                 <= SIGNATURE_DEDUPE_SECONDS
             ):
                 return {
@@ -568,6 +577,7 @@ class RealtimeMonitor:
         level: str = "",
         project: str = "",
         state: str = "sent",
+        window=None,
     ) -> dict:
         state = (state or "sent").strip().lower()
         if state not in {"sent", "draft"}:
@@ -576,6 +586,9 @@ class RealtimeMonitor:
         days = max(1, min(int(days or 7), 90))
         today = _now().replace(hour=0, minute=0, second=0, microsecond=0)
         since = today - timedelta(days=days - 1)
+        if window:
+            since, end = window
+            days = (end.date()-since.date()).days
         try:
             rows = config.read_jsonl(path)
         except (OSError, json.JSONDecodeError):
@@ -586,7 +599,7 @@ class RealtimeMonitor:
         available_agents = set()
         projects = set()
         # Bucket the complete filtered stream before truncating recent events.
-        steps = _now().hour + 1 if days == 1 else days
+        steps = (24 if window else _now().hour+1) if days == 1 else days
         series = [
             {"label": f"{i:02}:00" if days == 1 else (since + timedelta(days=i)).strftime("%m/%d"),
              "events": 0, "issues": 0, "high": 0, "typos": 0}
@@ -596,6 +609,8 @@ class RealtimeMonitor:
             if str(row.get("message_state") or "").strip().lower() != state:
                 continue
             received = _parse_time(row.get("received_at", ""))
+            if window and (received is None or received.astimezone() >= end):
+                continue
             if received is not None and received.astimezone() < since:
                 continue
             if received is not None:
@@ -613,7 +628,7 @@ class RealtimeMonitor:
                 previous = signatures.get(signature)
                 if (
                     previous is not None
-                    and received.timestamp() - previous
+                    and abs(received.timestamp() - previous)
                     <= SIGNATURE_DEDUPE_SECONDS
                 ):
                     continue
@@ -785,7 +800,7 @@ class RealtimeMonitor:
             previous = signatures.get(signature)
             if (
                 previous is not None
-                and received.timestamp() - previous
+                and abs(received.timestamp() - previous)
                 <= SIGNATURE_DEDUPE_SECONDS
             ):
                 continue

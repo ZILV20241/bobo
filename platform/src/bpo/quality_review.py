@@ -94,8 +94,8 @@ def _append_decision(record: dict) -> None:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def _base_findings(days: int = 14) -> list[dict]:
-    cutoff = _now() - timedelta(days=max(1, int(days)))
+def _base_findings(days: int = 14, window=None) -> list[dict]:
+    cutoff = window[0] if window else _now() - timedelta(days=max(1, int(days)))
     rows = config.read_jsonl(_events_path())
     decisions = _read_decisions()
     findings = []
@@ -103,7 +103,7 @@ def _base_findings(days: int = 14) -> list[dict]:
         if str(row.get("message_state") or "sent").lower() != "sent":
             continue
         received = _parse_time(row.get("received_at"))
-        if received is None or received < cutoff:
+        if received is None or received < cutoff or (window and received >= window[1]):
             continue
         event_id = str(row.get("id") or "").strip()
         if not event_id:
@@ -177,13 +177,13 @@ def _base_findings(days: int = 14) -> list[dict]:
                 },
                 "decision_history": list(decision.get("history") or []),
             })
-    findings.extend(_metric_findings(days=days))
+    findings.extend(_metric_findings(days=days, window=window))
     return findings
 
 
-def _metric_findings(days: int = 14) -> list[dict]:
+def _metric_findings(days: int = 14, window=None) -> list[dict]:
     """Turn authoritative response-time metrics into critical B candidates."""
-    cutoff = _now() - timedelta(days=max(1, int(days)))
+    cutoff = window[0] if window else _now() - timedelta(days=max(1, int(days)))
     rows = config.read_jsonl(
         os.path.join(config.DATA_DIR, "agent_metrics.jsonl")
     )
@@ -194,7 +194,7 @@ def _metric_findings(days: int = 14) -> list[dict]:
         if _version_tuple(row.get("extension_version")) < (0, 8, 25):
             continue
         observed = _parse_time(row.get("observed_at"))
-        if observed is None or observed < cutoff:
+        if observed is None or observed < cutoff or (window and observed >= window[1]):
             continue
         conversation = str(row.get("conversation_key") or "")
         if not conversation or conversation.startswith("local-"):
@@ -384,8 +384,11 @@ def list_queue(
     offset: int = 0,
     project: str = "",
     platform: str = "",
+    window=None,
 ) -> dict:
-    findings = _base_findings(days=days)
+    if window:
+        days=(window[1].date()-window[0].date()).days
+    findings = _base_findings(days=days,window=window)
     if project:
         findings = [row for row in findings if row["project"] == project]
     if platform:
